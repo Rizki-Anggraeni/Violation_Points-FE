@@ -6,6 +6,7 @@ import axios from 'axios';
 import Image from 'next/image';
 import Link from 'next/link';
 import { User, Lock, CheckCircle2 } from 'lucide-react';
+import ThemeToggle from '../../../components/ThemeToggle';
 
 export default function LoginPage() {
   const [username, setUsername] = useState('');
@@ -20,7 +21,6 @@ export default function LoginPage() {
     setIsLoading(true);
 
     try {
-      // Sesuaikan URL backend sesuai dengan port yang berjalan (biasanya localhost:3000)
       const response = await axios.post('http://localhost:3000/api/auth/login', {
         username,
         password,
@@ -28,11 +28,11 @@ export default function LoginPage() {
 
       const { token } = response.data;
 
-      // Simpan token JWT ke localStorage dan Cookies (untuk diakses oleh Middleware)
+      // Simpan token JWT ke localStorage dan Cookies
       localStorage.setItem('token', token);
       document.cookie = `token=${token}; path=/; max-age=86400; SameSite=Lax`;
 
-      // Decode JWT untuk mendapatkan role (Tanpa perlu library tambahan untuk format standar)
+      // Decode JWT untuk mendapatkan role
       const payloadBase64 = token.split('.')[1];
       const decodedPayload = JSON.parse(atob(payloadBase64));
       const userRole = decodedPayload.role;
@@ -55,10 +55,15 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex">
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 flex relative transition-colors">
       
+      {/* Theme Toggle Button di Pojok Kanan Atas */}
+      <div className="absolute top-6 right-6 z-30">
+        <ThemeToggle />
+      </div>
+
       {/* --- Kolom Kiri: Ilustrasi Sekolah (Tersembunyi di Mobile) --- */}
-      <div className="hidden md:flex md:w-1/2 bg-blue-50/50 items-center justify-center p-8 relative">
+      <div className="hidden md:flex md:w-1/2 bg-blue-50/50 dark:bg-slate-900/60 items-center justify-center p-8 relative border-r border-transparent dark:border-slate-800">
         <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, #3b82f6 1px, transparent 0)', backgroundSize: '32px 32px' }}></div>
         
         <div className="w-full max-w-lg relative aspect-4/3">
@@ -73,7 +78,7 @@ export default function LoginPage() {
       </div>
 
       {/* --- Kolom Kanan: Form Login --- */}
-      <div className="w-full md:w-1/2 bg-white flex flex-col justify-center px-8 sm:px-16 lg:px-24 py-12 lg:py-16 shadow-2xl md:shadow-none z-10">
+      <div className="w-full md:w-1/2 bg-white dark:bg-slate-900 flex flex-col justify-center px-8 sm:px-16 lg:px-24 py-12 lg:py-16 shadow-2xl md:shadow-none z-10 transition-colors">
         
         <div className="w-full max-w-md mx-auto">
           {/* Logo & Nama Aplikasi */}
@@ -86,24 +91,24 @@ export default function LoginPage() {
                 className="object-contain"
               />
             </div>
-            <span className="font-bold text-lg text-slate-800 tracking-tight">
+            <span className="font-bold text-lg text-slate-800 dark:text-slate-100 tracking-tight">
               Pencatatan Poin Pelanggaran SMK
             </span>
           </div>
 
           {/* Typography */}
           <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-2 tracking-tight">
+            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-slate-100 mb-2 tracking-tight">
               Welcome Back :)
             </h1>
-            <p className="text-slate-500 text-sm md:text-base">
+            <p className="text-slate-500 dark:text-slate-400 text-sm md:text-base">
               Silakan masuk ke akun Anda untuk mengelola sistem pencatatan poin pelanggaran siswa.
             </p>
           </div>
 
           {/* Pesan Error */}
           {error && (
-            <div className="mb-6 bg-red-50 border border-red-200 text-red-600 text-sm rounded-md -xl p-3 text-center animate-in fade-in duration-300">
+            <div className="mb-6 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm rounded-xl p-3 text-center animate-in fade-in duration-300">
               {error}
             </div>
           )}
@@ -113,9 +118,9 @@ export default function LoginPage() {
             
             {/* Input Email / NIS / Username */}
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700 ml-1">Username / Email / NIS</label>
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Username / Email / NIS</label>
               <div className="relative flex items-center group">
-                <div className="absolute left-4 text-slate-400 group-focus-within:text-blue-500 transition-colors">
+                <div className="absolute left-4 text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors">
                   <User className="w-5 h-5" />
                 </div>
                 <input
@@ -124,7 +129,7 @@ export default function LoginPage() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="Masukkan username Anda"
-                  className="w-full pl-12 pr-12 py-3.5 bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-slate-800 placeholder-slate-400 shadow-sm"
+                  className="w-full pl-12 pr-12 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm"
                   required
                 />
                 {/* Indikator Centang Hijau jika terisi */}
@@ -138,9 +143,9 @@ export default function LoginPage() {
 
             {/* Input Password */}
             <div className="space-y-2">
-              <label className="text-sm font-semibold text-slate-700 ml-1">Password</label>
+              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Password</label>
               <div className="relative flex items-center group">
-                <div className="absolute left-4 text-slate-400 group-focus-within:text-blue-500 transition-colors">
+                <div className="absolute left-4 text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors">
                   <Lock className="w-5 h-5" />
                 </div>
                 <input
@@ -149,7 +154,7 @@ export default function LoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
-                  className="w-full pl-12 pr-4 py-3.5 bg-slate-50 border border-slate-200 rounded-md focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-slate-800 placeholder-slate-400 shadow-sm"
+                  className="w-full pl-12 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm"
                   required
                 />
               </div>
@@ -160,13 +165,13 @@ export default function LoginPage() {
               <label className="flex items-center gap-2 cursor-pointer group">
                 <input 
                   type="checkbox" 
-                  className="w-4 h-4 rounded-md  border-slate-300 text-blue-600 focus:ring-blue-500/30 transition-colors cursor-pointer"
+                  className="w-4 h-4 rounded-md border-slate-300 dark:border-slate-600 text-blue-600 focus:ring-blue-500/30 transition-colors cursor-pointer"
                 />
-                <span className="text-sm font-medium text-slate-500 group-hover:text-slate-800 transition-colors">
+                <span className="text-sm font-medium text-slate-500 dark:text-slate-400 group-hover:text-slate-800 dark:group-hover:text-slate-200 transition-colors">
                   Remember Me
                 </span>
               </label>
-              <Link href="#" className="text-sm font-bold text-blue-600 hover:text-blue-700 hover:underline transition-all">
+              <Link href="#" className="text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline transition-all">
                 Forget Password?
               </Link>
             </div>
@@ -176,7 +181,7 @@ export default function LoginPage() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="flex-1 py-3.5 px-6 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold rounded-md -full shadow-lg shadow-blue-500/30 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center"
+                className="flex-1 py-3.5 px-6 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold rounded-full shadow-lg shadow-blue-500/30 transition-all focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-70 disabled:cursor-not-allowed flex justify-center items-center cursor-pointer"
               >
                 {isLoading ? (
                   <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -189,7 +194,7 @@ export default function LoginPage() {
               </button>
               <Link
                 href="/register"
-                className="flex-1 py-3.5 px-6 bg-white border-2 border-slate-200 hover:bg-slate-50 hover:border-slate-300 active:scale-[0.98] text-slate-700 font-semibold rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-slate-200 flex justify-center items-center"
+                className="flex-1 py-3.5 px-6 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 hover:border-slate-300 dark:hover:border-slate-600 active:scale-[0.98] text-slate-700 dark:text-slate-200 font-semibold rounded-full transition-all focus:outline-none focus:ring-2 focus:ring-slate-200 dark:focus:ring-slate-700 flex justify-center items-center"
               >
                 Create Account
               </Link>

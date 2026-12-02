@@ -1,13 +1,13 @@
 'use client';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ShieldAlert, Plus, Search, Loader2, BookAlert, Calendar, User, FileText, X, CheckCircle, Edit, Trash2 } from 'lucide-react';
 import api from '../../../lib/axios';
 
 // Helper component for empty states in tables
 const EmptyState = ({ icon: Icon, message }) => (
   <div className="text-center py-10 px-6">
-    <Icon className="mx-auto h-12 w-12 text-slate-300" />
-    <p className="mt-4 text-sm font-medium text-slate-500">{message}</p>
+    <Icon className="mx-auto h-12 w-12 text-slate-300 dark:text-slate-600" />
+    <p className="mt-4 text-sm font-medium text-slate-500 dark:text-slate-400">{message}</p>
   </div>
 );
 
@@ -15,12 +15,31 @@ export default function ViolationsLogPage() {
   const [violations, setViolations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('action') === 'add';
+    }
+    return false;
+  });
   const [students, setStudents] = useState([]);
   const [rulesList, setRulesList] = useState([]);
   const [formData, setFormData] = useState({ student_id: '', rule_id: '', date: new Date().toISOString().split('T')[0], description: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [userRole, setUserRole] = useState('');
+  const [userRole] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          return payload.role || '';
+        } catch (e) {
+          console.error("Token decoding error", e);
+        }
+      }
+    }
+    return '';
+  });
   const [successMessage, setSuccessMessage] = useState('');
   
   // State untuk Fitur Edit & Hapus
@@ -39,6 +58,15 @@ export default function ViolationsLogPage() {
     setTimeout(() => setSuccessMessage(''), 3000);
   };
 
+  // Handler untuk membuka modal tambah dideklarasikan sebelum digunakan
+  const handleAddClick = useCallback(() => {
+    setEditId(null);
+    setFormData({ student_id: '', rule_id: '', date: new Date().toISOString().split('T')[0], description: '' });
+    setStudentSearch('');
+    setRuleSearch('');
+    setIsModalOpen(true);
+  }, []);
+
   useEffect(() => {
     const fetchViolations = async () => {
       setIsLoading(true);
@@ -56,21 +84,10 @@ export default function ViolationsLogPage() {
 
     fetchViolations();
 
-    // Ambil role dari token
-    const token = localStorage.getItem('token');
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        setUserRole(payload.role);
-      } catch (e) {}
-    }
-
-    // Cek parameter URL dari dashboard (misal: /dashboard/violations?action=add)
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('action') === 'add') {
-      handleAddClick();
-      // Bersihkan parameter dari URL setelah modal terbuka
-      if (typeof window !== 'undefined') {
+    // Bersihkan parameter dari URL jika ada action=add
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('action') === 'add') {
         window.history.replaceState(null, '', window.location.pathname);
       }
     }
@@ -94,15 +111,6 @@ export default function ViolationsLogPage() {
       fetchFormData();
     }
   }, [isModalOpen, students.length]);
-
-  // Handler untuk membuka modal tambah
-  const handleAddClick = () => {
-    setEditId(null);
-    setFormData({ student_id: '', rule_id: '', date: new Date().toISOString().split('T')[0], description: '' });
-    setStudentSearch('');
-    setRuleSearch('');
-    setIsModalOpen(true);
-  };
 
   // Handler untuk membuka modal edit
   const handleEditClick = (v) => {
@@ -147,7 +155,6 @@ export default function ViolationsLogPage() {
     }
   };
 
-  // Handler untuk menghapus
   const confirmDelete = (id) => {
     setDeleteId(id);
     setIsDeleteModalOpen(true);
@@ -193,7 +200,7 @@ export default function ViolationsLogPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-200px)]">
-        <Loader2 className="w-12 h-12 animate-spin text-emerald-600" />
+        <Loader2 className="w-12 h-12 animate-spin text-emerald-600 dark:text-emerald-400" />
       </div>
     );
   }
@@ -214,23 +221,23 @@ export default function ViolationsLogPage() {
       {/* Header Section */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 flex items-center gap-2">
+          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
             <ShieldAlert className="w-6 h-6 text-red-500" />
             Log Pelanggaran
           </h1>
-          <p className="text-sm text-slate-500 mt-1">Daftar riwayat pelanggaran kedisiplinan siswa.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar riwayat pelanggaran kedisiplinan siswa.</p>
         </div>
         
         {/* Action Buttons */}
         <div className="flex w-full sm:w-auto items-center gap-3">
           <div className="relative flex-1 sm:w-64">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
             <input 
               type="text" 
               placeholder="Cari nama atau pelanggaran..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 text-slate-500 pr-4 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent"
+              className="w-full pl-9 pr-4 py-2 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
             />
           </div>
           {canAddViolation && (
@@ -245,11 +252,11 @@ export default function ViolationsLogPage() {
       </div>
 
       {/* Table Section */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
         <div className="overflow-x-auto">
           {filteredViolations.length > 0 ? (
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-slate-600 border-b border-slate-200">
+              <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   <th className="text-left font-semibold px-5 py-4">Tanggal</th>
                   <th className="text-left font-semibold px-5 py-4">Siswa</th>
@@ -259,52 +266,52 @@ export default function ViolationsLogPage() {
                   {canAddViolation && <th className="text-center font-semibold px-5 py-4 w-28">Aksi</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
                 {filteredViolations.map(v => (
-                  <tr key={v._id} className="hover:bg-slate-50/50 transition-colors">
-                    <td className="px-5 py-4 whitespace-nowrap text-slate-500">
+                  <tr key={v._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition-colors">
+                    <td className="px-5 py-4 whitespace-nowrap text-slate-500 dark:text-slate-400">
                       <div className="flex items-center gap-2">
-                        <Calendar className="w-4 h-4 text-slate-400" />
+                        <Calendar className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                         {formatDate(v.date)}
                       </div>
                     </td>
-                    <td className="px-5 py-4 font-medium text-slate-800">
+                    <td className="px-5 py-4 font-medium text-slate-800 dark:text-slate-100">
                       <div className="flex items-center gap-2">
-                        <User className="w-4 h-4 text-slate-400" />
+                        <User className="w-4 h-4 text-slate-400 dark:text-slate-500" />
                         {v.student_id?.name || 'Siswa Dihapus'}
                       </div>
-                      <div className="text-xs text-slate-500 font-normal mt-0.5 ml-6">
+                      <div className="text-xs text-slate-500 dark:text-slate-400 font-normal mt-0.5 ml-6">
                         NIS: {v.student_id?.nis || '-'}
                       </div>
                     </td>
                     <td className="px-5 py-4">
                       <div className="flex items-start gap-2 max-w-xs">
-                        <FileText className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
-                        <span className="text-slate-700 font-medium line-clamp-2">
+                        <FileText className="w-4 h-4 text-slate-400 dark:text-slate-500 mt-0.5 shrink-0" />
+                        <span className="text-slate-700 dark:text-slate-200 font-medium line-clamp-2">
                           {v.rule_id?.violation_name || 'Aturan Dihapus'}
                         </span>
                       </div>
                       {v.description && (
-                        <p className="text-xs text-slate-500 mt-1 ml-6 line-clamp-1 italic">
-                          "{v.description}"
+                        <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 ml-6 line-clamp-1 italic">
+                          &quot;{v.description}&quot;
                         </p>
                       )}
                     </td>
                     <td className="px-5 py-4 text-center">
-                      <span className="inline-flex items-center justify-center bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-full text-xs min-w-[3rem]">
+                      <span className="inline-flex items-center justify-center bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-transparent dark:border-red-900/50 font-bold px-2.5 py-1 rounded-full text-xs min-w-[3rem]">
                         +{v.rule_id?.points || 0}
                       </span>
                     </td>
-                    <td className="px-5 py-4 text-slate-500">
+                    <td className="px-5 py-4 text-slate-500 dark:text-slate-400">
                       {v.reported_by?.username || '-'}
                     </td>
                     {canAddViolation && (
                       <td className="px-5 py-4">
                         <div className="flex items-center justify-center gap-2">
-                          <button onClick={() => handleEditClick(v)} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors" title="Edit">
+                          <button onClick={() => handleEditClick(v)} className="p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-md transition-colors" title="Edit">
                             <Edit className="w-4 h-4" />
                           </button>
-                          <button onClick={() => confirmDelete(v._id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors" title="Hapus">
+                          <button onClick={() => confirmDelete(v._id)} className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700 rounded-md transition-colors" title="Hapus">
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </div>
@@ -322,18 +329,18 @@ export default function ViolationsLogPage() {
 
       {/* Modal Form Tambah Pelanggaran */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center px-4 py-6">
-          <div className="bg-white rounded-xl shadow-lg w-full max-w-lg flex flex-col max-h-full animate-in fade-in zoom-in-95 duration-200 relative">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 shrink-0">
-              <h3 className="font-bold text-slate-800">{editId ? 'Edit Pelanggaran' : 'Catat Pelanggaran Baru'}</h3>
-              <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-md transition-colors">
+        <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center px-4 py-6">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-transparent dark:border-slate-700 w-full max-w-lg flex flex-col max-h-full animate-in fade-in zoom-in-95 duration-200 relative">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 dark:border-slate-700 shrink-0">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100">{editId ? 'Edit Pelanggaran' : 'Catat Pelanggaran Baru'}</h3>
+              <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md transition-colors">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <form onSubmit={handleSubmitViolation} className="p-6 space-y-4 overflow-y-auto">
               {/* Live Search Pilihan Siswa */}
               <div className="relative">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Pilih Siswa</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Pilih Siswa</label>
                 <input
                   type="text"
                   required={!formData.student_id}
@@ -346,24 +353,24 @@ export default function ViolationsLogPage() {
                   }}
                   onFocus={() => setIsStudentDropdownOpen(true)}
                   onBlur={() => setTimeout(() => setIsStudentDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2.5 bg-white text-slate-800 placeholder-slate-400 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2.5 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none transition-colors"
                 />
                 {isStudentDropdownOpen && (
-                  <ul className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg">
+                  <ul className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg shadow-lg">
                     {filteredStudentsList.length > 0 ? filteredStudentsList.map(s => (
-                      <li key={s._id} className="px-3 py-2.5 hover:bg-emerald-50 cursor-pointer text-slate-800 text-sm border-b border-slate-50 last:border-0"
+                      <li key={s._id} className="px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-slate-600 cursor-pointer text-slate-800 dark:text-slate-100 text-sm border-b border-slate-50 dark:border-slate-600 last:border-0"
                           onMouseDown={() => { setFormData({ ...formData, student_id: s._id }); setStudentSearch(`${s.name} (NIS: ${s.nis})`); setIsStudentDropdownOpen(false); }}>
                         <div className="font-medium">{s.name}</div>
-                        <div className="text-xs text-slate-500">NIS: {s.nis}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400">NIS: {s.nis}</div>
                       </li>
-                    )) : <li className="px-3 py-2 text-slate-500 text-sm">Siswa tidak ditemukan</li>}
+                    )) : <li className="px-3 py-2 text-slate-500 dark:text-slate-400 text-sm">Siswa tidak ditemukan</li>}
                   </ul>
                 )}
               </div>
               
               {/* Live Search Pilihan Aturan */}
               <div className="relative">
-                <label className="block text-sm font-medium text-slate-700 mb-1">Jenis Pelanggaran</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Jenis Pelanggaran</label>
                 <input
                   type="text"
                   required={!formData.rule_id}
@@ -376,45 +383,45 @@ export default function ViolationsLogPage() {
                   }}
                   onFocus={() => setIsRuleDropdownOpen(true)}
                   onBlur={() => setTimeout(() => setIsRuleDropdownOpen(false), 200)}
-                  className="w-full px-3 py-2.5 bg-white text-slate-800 placeholder-slate-400 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2.5 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none transition-colors"
                 />
                 {isRuleDropdownOpen && (
-                  <ul className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-lg shadow-lg">
+                  <ul className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg shadow-lg">
                     {filteredRulesList.length > 0 ? filteredRulesList.map(r => (
-                      <li key={r._id} className="px-3 py-2.5 hover:bg-emerald-50 cursor-pointer text-slate-800 text-sm border-b border-slate-50 last:border-0 flex justify-between items-center"
+                      <li key={r._id} className="px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-slate-600 cursor-pointer text-slate-800 dark:text-slate-100 text-sm border-b border-slate-50 dark:border-slate-600 last:border-0 flex justify-between items-center"
                           onMouseDown={() => { setFormData({ ...formData, rule_id: r._id }); setRuleSearch(`${r.violation_name} (+${r.points} Poin)`); setIsRuleDropdownOpen(false); }}>
                         <span className="line-clamp-2 pr-2">{r.violation_name}</span>
-                        <span className="text-red-600 font-bold text-xs shrink-0 bg-red-50 px-2 py-0.5 rounded-md">+{r.points}</span>
+                        <span className="text-red-600 dark:text-red-400 font-bold text-xs shrink-0 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-md">+{r.points}</span>
                       </li>
-                    )) : <li className="px-3 py-2 text-slate-500 text-sm">Aturan tidak ditemukan</li>}
+                    )) : <li className="px-3 py-2 text-slate-500 dark:text-slate-400 text-sm">Aturan tidak ditemukan</li>}
                   </ul>
                 )}
               </div>
               {/* Input Tanggal */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tanggal Kejadian</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Tanggal Kejadian</label>
                 <input
                   type="date"
                   required
                   value={formData.date}
                   onChange={e => setFormData({...formData, date: e.target.value})}
-                  className="w-full px-3 py-2.5 bg-white text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2.5 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none transition-colors"
                 />
               </div>
               {/* Input Keterangan Opsional */}
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Keterangan Tambahan (Opsional)</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Keterangan Tambahan (Opsional)</label>
                 <textarea
                   value={formData.description}
                   onChange={e => setFormData({...formData, description: e.target.value})}
                   placeholder="Tulis detail kronologi atau catatan di sini..."
                   rows="3"
-                  className="w-full px-3 py-2.5 bg-white text-slate-800 placeholder-slate-400 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"
+                  className="w-full px-3 py-2.5 bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none transition-colors"
                 ></textarea>
               </div>
               {/* Aksi Form */}
               <div className="flex justify-end pt-4">
-                <button type="submit" disabled={isSubmitting} className="px-5 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm disabled:opacity-50 transition-colors flex items-center">
+                <button type="submit" disabled={isSubmitting} className="px-5 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm disabled:opacity-50 transition-colors flex items-center cursor-pointer">
                   {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
                   {editId ? 'Simpan Perubahan' : 'Simpan Pelanggaran'}
                 </button>
@@ -426,18 +433,18 @@ export default function ViolationsLogPage() {
 
       {/* Modal Konfirmasi Hapus */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 z-[60] flex items-center justify-center px-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-xl shadow-lg w-full max-w-sm overflow-hidden text-center p-6 zoom-in-95 animate-in duration-200">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="w-8 h-8 text-red-600" />
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 z-[60] flex items-center justify-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-transparent dark:border-slate-700 w-full max-w-sm overflow-hidden text-center p-6 zoom-in-95 animate-in duration-200">
+            <div className="w-16 h-16 bg-red-100 dark:bg-red-950/50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-8 h-8 text-red-600 dark:text-red-400" />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">Hapus Pelanggaran</h3>
-            <p className="text-sm text-slate-500 mb-6">Apakah Anda yakin ingin menghapus data pelanggaran ini? Aksi ini akan mengembalikan total poin siswa.</p>
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">Hapus Pelanggaran</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Apakah Anda yakin ingin menghapus data pelanggaran ini? Aksi ini akan mengembalikan total poin siswa.</p>
             <div className="flex justify-center gap-3">
-              <button onClick={() => { setIsDeleteModalOpen(false); setDeleteId(null); }} className="flex-1 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 font-medium text-sm transition-colors">
+              <button onClick={() => { setIsDeleteModalOpen(false); setDeleteId(null); }} className="flex-1 px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 font-medium text-sm transition-colors cursor-pointer">
                 Batal
               </button>
-              <button onClick={executeDelete} className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium text-sm transition-colors">
+              <button onClick={executeDelete} className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium text-sm transition-colors cursor-pointer">
                 Ya, Hapus
               </button>
             </div>

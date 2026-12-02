@@ -23,7 +23,7 @@ export default function ViolationRulesPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('');
-  const [currentUser, setCurrentUser] = useState(() => {
+  const [currentUser] = useState(() => {
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('token');
       if (token) {
@@ -31,7 +31,7 @@ export default function ViolationRulesPage() {
           const payload = JSON.parse(atob(token.split('.')[1]));
           return { role: payload.role || '' };
         } catch (e) {
-          console.error('Gagal decode token pengguna');
+          console.error('Gagal decode token pengguna', e);
         }
       }
     }
@@ -219,13 +219,13 @@ export default function ViolationRulesPage() {
   const getCategoryBadge = (category) => {
     switch (category) {
       case 'Ringan':
-        return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+        return 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
       case 'Sedang':
-        return 'bg-amber-100 text-amber-700 border-amber-200';
+        return 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
       case 'Berat':
-        return 'bg-red-100 text-red-700 border-red-200';
+        return 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800';
       default:
-        return 'bg-slate-100 text-slate-700 border-slate-200';
+        return 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-600';
     }
   };
 
@@ -234,7 +234,7 @@ export default function ViolationRulesPage() {
       {/* Toast Notifikasi */}
       {toast.show && (
         <div
-          className={`fixed top-5 right-5 z-100 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 animate-in fade-in slide-in-from-top-5 duration-300 ${
+          className={`fixed top-5 right-5 z-100 px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 animate-in fade-in slide-from-top-5 duration-300 ${
             toast.type === 'success' ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'
           }`}
         >
@@ -250,37 +250,37 @@ export default function ViolationRulesPage() {
       )}
 
       {/* Header & Aksi */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
         <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-600 shrink-0">
+          <div className="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/50 rounded-full flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
             <Shield className="w-6 h-6" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-slate-800 tracking-tight">Aturan Pelanggaran</h1>
-            <p className="text-slate-500 text-sm mt-1">Daftar jenis tata tertib, kategori tingkat pelanggaran, dan bobot poin.</p>
+            <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Aturan Pelanggaran</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">Daftar jenis tata tertib, kategori tingkat pelanggaran, dan bobot poin.</p>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-3">
           {/* Input Pencarian */}
           <div className="relative w-full sm:w-60">
-            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               type="text"
               placeholder="Cari nama aturan..."
               value={searchQuery}
               onChange={handleSearch}
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
             />
           </div>
 
           {/* Filter Kategori */}
           <div className="relative w-full sm:w-40">
-            <Filter className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Filter className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <select
               value={categoryFilter}
               onChange={handleCategoryFilter}
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-lg text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
             >
               <option value="">Semua Kategori</option>
               <option value="Ringan">Ringan</option>
@@ -303,11 +303,11 @@ export default function ViolationRulesPage() {
       </div>
 
       {/* Tabel Data */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+      <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse min-w-150">
             <thead>
-              <tr className="bg-slate-50 text-slate-600 text-sm border-b border-slate-200">
+              <tr className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 text-sm border-b border-slate-200 dark:border-slate-700">
                 <th className="px-6 py-4 font-semibold w-16 text-center">No</th>
                 <th className="px-6 py-4 font-semibold">Nama Pelanggaran</th>
                 <th className="px-6 py-4 font-semibold">Kategori</th>
@@ -315,23 +315,23 @@ export default function ViolationRulesPage() {
                 {canManage && <th className="px-6 py-4 font-semibold text-center w-28">Aksi</th>}
               </tr>
             </thead>
-            <tbody className="text-sm text-slate-700 divide-y divide-slate-100">
+            <tbody className="text-sm text-slate-700 dark:text-slate-300 divide-y divide-slate-100 dark:divide-slate-700/60">
               {isLoading ? (
                 <tr>
                   <td colSpan={canManage ? 5 : 4} className="px-6 py-12 text-center">
                     <div className="flex flex-col items-center justify-center space-y-3">
-                      <div className="w-8 h-8 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
-                      <p className="text-slate-500 font-medium">Memuat data aturan...</p>
+                      <div className="w-8 h-8 border-4 border-indigo-200 dark:border-indigo-800 border-t-indigo-600 rounded-full animate-spin"></div>
+                      <p className="text-slate-500 dark:text-slate-400 font-medium">Memuat data aturan...</p>
                     </div>
                   </td>
                 </tr>
               ) : currentItems.length > 0 ? (
                 currentItems.map((rule, index) => (
-                  <tr key={rule._id} className="hover:bg-slate-50/70 transition-colors">
-                    <td className="px-6 py-4 text-center font-medium text-slate-400">
+                  <tr key={rule._id} className="hover:bg-slate-50/70 dark:hover:bg-slate-700/30 transition-colors">
+                    <td className="px-6 py-4 text-center font-medium text-slate-400 dark:text-slate-500">
                       {indexOfFirstItem + index + 1}
                     </td>
-                    <td className="px-6 py-4 font-medium text-slate-800">
+                    <td className="px-6 py-4 font-medium text-slate-800 dark:text-slate-100">
                       {rule.violation_name}
                     </td>
                     <td className="px-6 py-4">
@@ -340,7 +340,7 @@ export default function ViolationRulesPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`font-bold ${rule.points < 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+                      <span className={`font-bold ${rule.points < 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}`}>
                         {rule.points > 0 ? `+${rule.points}` : rule.points}
                       </span>
                     </td>
@@ -349,14 +349,14 @@ export default function ViolationRulesPage() {
                         <div className="flex items-center justify-center gap-2">
                           <button
                             onClick={() => handleOpenEditModal(rule)}
-                            className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
                             title="Edit Aturan"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleOpenDeleteModal(rule)}
-                            className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors cursor-pointer"
+                            className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer"
                             title="Hapus Aturan"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -369,9 +369,9 @@ export default function ViolationRulesPage() {
               ) : (
                 <tr>
                   <td colSpan={canManage ? 5 : 4} className="px-6 py-12 text-center">
-                    <ShieldAlert className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-                    <p className="text-slate-600 font-medium">Tidak ada data aturan pelanggaran yang ditemukan.</p>
-                    <p className="text-slate-400 text-sm mt-1">Coba sesuaikan kata kunci pencarian atau filter kategori.</p>
+                    <ShieldAlert className="w-12 h-12 text-slate-300 dark:text-slate-600 mx-auto mb-3" />
+                    <p className="text-slate-600 dark:text-slate-300 font-medium">Tidak ada data aturan pelanggaran yang ditemukan.</p>
+                    <p className="text-slate-400 dark:text-slate-500 text-sm mt-1">Coba sesuaikan kata kunci pencarian atau filter kategori.</p>
                   </td>
                 </tr>
               )}
@@ -381,27 +381,27 @@ export default function ViolationRulesPage() {
 
         {/* Footer Paginasi */}
         {!isLoading && filteredRules.length > 0 && (
-          <div className="flex items-center justify-between px-6 py-4 bg-white border-t border-slate-100">
-            <p className="text-sm text-slate-500">
-              Menampilkan <span className="font-medium text-slate-800">{indexOfFirstItem + 1}</span> hingga{' '}
-              <span className="font-medium text-slate-800">{Math.min(indexOfLastItem, filteredRules.length)}</span> dari{' '}
-              <span className="font-medium text-slate-800">{filteredRules.length}</span> aturan
+          <div className="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-800 border-t border-slate-100 dark:border-slate-700">
+            <p className="text-sm text-slate-500 dark:text-slate-400">
+              Menampilkan <span className="font-medium text-slate-800 dark:text-slate-200">{indexOfFirstItem + 1}</span> hingga{' '}
+              <span className="font-medium text-slate-800 dark:text-slate-200">{Math.min(indexOfLastItem, filteredRules.length)}</span> dari{' '}
+              <span className="font-medium text-slate-800 dark:text-slate-200">{filteredRules.length}</span> aturan
             </p>
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                 disabled={currentPage === 1}
-                className="p-2 border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
-              <span className="text-sm font-medium text-slate-700 px-2">
+              <span className="text-sm font-medium text-slate-700 dark:text-slate-300 px-2">
                 Hal {currentPage} / {totalPages}
               </span>
               <button
                 onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                 disabled={currentPage === totalPages}
-                className="p-2 border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:text-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                className="p-2 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -412,18 +412,18 @@ export default function ViolationRulesPage() {
 
       {/* Modal Tambah / Edit Aturan */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-100 zoom-in-95 animate-in duration-200">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden border border-slate-100 dark:border-slate-700 zoom-in-95 animate-in duration-200">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 dark:border-slate-700">
               <div className="flex items-center gap-2">
-                <Shield className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-bold text-slate-800 text-lg">
+                <Shield className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="font-bold text-slate-800 dark:text-slate-100 text-lg">
                   {editId ? 'Edit Aturan Pelanggaran' : 'Tambah Aturan Pelanggaran'}
                 </h3>
               </div>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700 cursor-pointer"
               >
                 <X size={20} />
               </button>
@@ -432,7 +432,7 @@ export default function ViolationRulesPage() {
             <form onSubmit={handleSubmitForm} className="p-6 space-y-4">
               {/* Nama Pelanggaran */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Nama Pelanggaran <span className="text-red-500">*</span>
                 </label>
                 <textarea
@@ -441,13 +441,13 @@ export default function ViolationRulesPage() {
                   value={formData.violation_name}
                   onChange={(e) => setFormData({ ...formData, violation_name: e.target.value })}
                   placeholder="Contoh: Terlambat mengikuti upacara bendera"
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-white placeholder-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all resize-none"
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-700 placeholder-slate-400 dark:placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all resize-none"
                 />
               </div>
 
               {/* Kategori Pelanggaran */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Tingkat Kategori <span className="text-red-500">*</span>
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -463,7 +463,7 @@ export default function ViolationRulesPage() {
                             : cat === 'Sedang'
                             ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
                             : 'bg-red-500 text-white border-red-500 shadow-sm'
-                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                          : 'bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                       }`}
                     >
                       {cat}
@@ -474,7 +474,7 @@ export default function ViolationRulesPage() {
 
               {/* Bobot Poin */}
               <div>
-                <label className="block text-sm font-semibold text-slate-700 mb-1.5">
+                <label className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
                   Bobot Poin <span className="text-red-500">*</span>
                 </label>
                 <input
@@ -485,17 +485,17 @@ export default function ViolationRulesPage() {
                   value={formData.points}
                   onChange={(e) => setFormData({ ...formData, points: e.target.value })}
                   placeholder="Nilai poin (misal: 5, 10, 25)"
-                  className="w-full px-3.5 py-2.5 text-sm text-slate-800 bg-white placeholder-slate-400 border border-slate-300 rounded-xl focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all"
+                  className="w-full px-3.5 py-2.5 text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-700 placeholder-slate-400 dark:placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-xl focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500 outline-none transition-all"
                 />
-                <p className="text-xs text-slate-400 mt-1">Poin penalti yang ditambahkan saat siswa melanggar aturan ini.</p>
+                <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">Poin penalti yang ditambahkan saat siswa melanggar aturan ini.</p>
               </div>
 
               {/* Tombol Aksi Modal */}
-              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100">
+              <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-100 dark:border-slate-700">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                  className="px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600 rounded-xl transition-colors cursor-pointer"
                 >
                   Batal
                 </button>
@@ -515,16 +515,16 @@ export default function ViolationRulesPage() {
 
       {/* Modal Konfirmasi Hapus */}
       {isDeleteModalOpen && selectedRule && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-sm overflow-hidden text-center p-6 zoom-in-95 animate-in duration-200 border border-slate-100">
-            <div className="w-14 h-14 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-xl w-full max-w-sm overflow-hidden text-center p-6 zoom-in-95 animate-in duration-200 border border-slate-100 dark:border-slate-700">
+            <div className="w-14 h-14 bg-red-100 dark:bg-red-950/50 rounded-full flex items-center justify-center mx-auto mb-4 text-red-600 dark:text-red-400">
               <Trash2 className="w-7 h-7" />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-1.5">Hapus Aturan?</h3>
-            <p className="text-sm text-slate-500 mb-2">
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-1.5">Hapus Aturan?</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-2">
               Apakah Anda yakin ingin menghapus aturan:
             </p>
-            <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 text-xs text-slate-700 font-medium mb-6">
+            <div className="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-xl border border-slate-100 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-medium mb-6">
               &ldquo;{selectedRule.violation_name}&rdquo; (+{selectedRule.points} Poin)
             </div>
             <div className="flex justify-center gap-3">
@@ -534,7 +534,7 @@ export default function ViolationRulesPage() {
                   setIsDeleteModalOpen(false);
                   setSelectedRule(null);
                 }}
-                className="flex-1 px-4 py-2 bg-slate-100 text-slate-700 rounded-xl hover:bg-slate-200 font-medium text-sm transition-colors cursor-pointer"
+                className="flex-1 px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 font-medium text-sm transition-colors cursor-pointer"
               >
                 Batal
               </button>

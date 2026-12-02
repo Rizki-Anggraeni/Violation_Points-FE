@@ -1,15 +1,15 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams } from 'next/navigation';
 import { UserCircle, Edit, AlertTriangle, ShieldCheck, CalendarCheck2, Loader2, BookAlert, Trash2, X } from 'lucide-react';
 import api from '../../../../lib/axios';
 
 // Helper component for empty states in tables
 const EmptyState = ({ icon: Icon, message }) => (
   <div className="text-center py-10 px-6">
-    <Icon className="mx-auto h-12 w-12 text-slate-300" />
-    <p className="mt-4 text-sm font-medium text-slate-500">{message}</p>
+    <Icon className="mx-auto h-12 w-12 text-slate-300 dark:text-slate-600" />
+    <p className="mt-4 text-sm font-medium text-slate-500 dark:text-slate-400">{message}</p>
   </div>
 );
 
@@ -19,8 +19,20 @@ export default function StudentDetailPage() {
   const [attendances, setAttendances] = useState([]);
   const [selectedDateFilter, setSelectedDateFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
-  const [progressWidth, setProgressWidth] = useState(0);
-  const [currentUser, setCurrentUser] = useState({ role: '' });
+  const [currentUser] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem('token');
+      if (token) {
+        try {
+          const payload = JSON.parse(atob(token.split('.')[1]));
+          return { role: payload.role || '' };
+        } catch (e) {
+          console.error('Gagal memproses token', e);
+        }
+      }
+    }
+    return { role: '' };
+  });
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -32,21 +44,10 @@ export default function StudentDetailPage() {
   const [studentFormData, setStudentFormData] = useState({ nis: '', name: '', class_id: '', parrent_phone: '' });
   const [classes, setClasses] = useState([]);
   const params = useParams();
-  const router = useRouter();
   const { id } = params;
 
   useEffect(() => {
     if (!id) return;
-
-    const token = localStorage.getItem('token');
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        setCurrentUser({ role: payload.role });
-      } catch (e) {
-        console.error('Gagal memproses token');
-      }
-    }
 
     const fetchData = async () => {
       setIsLoading(true);
@@ -91,7 +92,7 @@ export default function StudentDetailPage() {
 
       } catch (error) {
         console.error("Gagal mengambil data detail siswa:", error);
-        setStudent(null); // Set student to null on error to show not found message
+        setStudent(null);
       } finally {
         setIsLoading(false);
       }
@@ -178,18 +179,11 @@ export default function StudentDetailPage() {
     }
   };
 
-  // Animasi progress bar menggunakan CSS saat data selesai diload
-  useEffect(() => {
-    if (student) {
-      setProgressWidth(Math.min(student.total_points || 0, 100));
-    }
-  }, [student]);
-
   const getWarningStatus = (points) => {
-    if (points >= 76) return { text: 'Peringatan Keras', color: 'bg-red-100 text-red-700', icon: AlertTriangle };
-    if (points >= 51) return { text: 'Peringatan 2', color: 'bg-orange-100 text-orange-700', icon: AlertTriangle };
-    if (points >= 21) return { text: 'Peringatan 1', color: 'bg-amber-100 text-amber-700', icon: AlertTriangle };
-    return { text: 'Aman', color: 'bg-emerald-100 text-emerald-700', icon: ShieldCheck };
+    if (points >= 76) return { text: 'Peringatan Keras', color: 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300', icon: AlertTriangle };
+    if (points >= 51) return { text: 'Peringatan 2', color: 'bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300', icon: AlertTriangle };
+    if (points >= 21) return { text: 'Peringatan 1', color: 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300', icon: AlertTriangle };
+    return { text: 'Aman', color: 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300', icon: ShieldCheck };
   };
 
   const getProgressBarColor = (points) => {
@@ -201,11 +195,11 @@ export default function StudentDetailPage() {
 
   const getAttendanceBadge = (status) => {
     switch (status) {
-      case 'Hadir': return 'bg-emerald-100 text-emerald-700';
-      case 'Sakit': return 'bg-amber-100 text-amber-700';
-      case 'Izin': return 'bg-blue-100 text-blue-700';
-      case 'Alpa': return 'bg-red-100 text-red-700';
-      default: return 'bg-slate-100 text-slate-700';
+      case 'Hadir': return 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300';
+      case 'Sakit': return 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300';
+      case 'Izin': return 'bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300';
+      case 'Alpa': return 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300';
+      default: return 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300';
     }
   };
 
@@ -227,7 +221,7 @@ export default function StudentDetailPage() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center h-[calc(100vh-200px)]">
-        <Loader2 className="w-12 h-12 animate-spin text-emerald-600" />
+        <Loader2 className="w-12 h-12 animate-spin text-emerald-600 dark:text-emerald-400" />
       </div>
     );
   }
@@ -235,14 +229,15 @@ export default function StudentDetailPage() {
   if (!student) {
     return (
       <div className="text-center py-20">
-        <UserCircle className="mx-auto h-16 w-16 text-slate-400" />
-        <h3 className="mt-4 text-xl font-semibold text-slate-800">Siswa Tidak Ditemukan</h3>
-        <p className="mt-2 text-base text-slate-500">Data siswa dengan ID ini tidak dapat ditemukan dalam sistem.</p>
+        <UserCircle className="mx-auto h-16 w-16 text-slate-400 dark:text-slate-600" />
+        <h3 className="mt-4 text-xl font-semibold text-slate-800 dark:text-slate-100">Siswa Tidak Ditemukan</h3>
+        <p className="mt-2 text-base text-slate-500 dark:text-slate-400">Data siswa dengan ID ini tidak dapat ditemukan dalam sistem.</p>
       </div>
     );
   }
 
   const totalPoints = student.total_points || 0;
+  const progressWidth = Math.min(totalPoints, 100);
   const warningStatus = getWarningStatus(totalPoints);
   const progressBarColor = getProgressBarColor(totalPoints);
   const WarningIcon = warningStatus.icon;
@@ -252,38 +247,38 @@ export default function StudentDetailPage() {
       {/* 1. Bagian Atas (Profil & Status) */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-stretch">
         {/* Biodata Kiri */}
-        <div className="lg:col-span-1 bg-white p-6 rounded-xl shadow-sm border border-slate-200 relative h-full flex items-center gap-5">
+        <div className="lg:col-span-1 bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 relative h-full flex items-center gap-5">
           {canEditProfile && (
             <button 
               onClick={handleEditStudentClick}
-              className="absolute top-4 right-4 p-2 text-slate-500 hover:bg-slate-100 hover:text-blue-600 rounded-lg transition-colors"
+              className="absolute top-4 right-4 p-2 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-blue-600 dark:hover:text-blue-400 rounded-lg transition-colors cursor-pointer"
               title="Edit Data Siswa"
             >
               <Edit className="w-5 h-5" />
             </button>
           )}
           <div className="flex-shrink-0">
-            <UserCircle className="w-20 h-20 text-slate-300" />
+            <UserCircle className="w-20 h-20 text-slate-300 dark:text-slate-600" />
           </div>
           <div className="pr-6">
-            <h1 className="text-xl font-bold text-slate-800 tracking-tight">{student.name}</h1>
-            <p className="text-sm text-slate-500">NIS: {student.nis}</p>
-            <p className="text-sm text-slate-500">Kelas: {student.class_id?.name || 'Belum ada kelas'}</p>
+            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">{student.name}</h1>
+            <p className="text-sm text-slate-500 dark:text-slate-400">NIS: {student.nis}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Kelas: {student.class_id?.name || 'Belum ada kelas'}</p>
           </div>
         </div>
 
         {/* Status Kedisiplinan Kanan */}
-        <div className="lg:col-span-2 bg-white p-6 rounded-xl shadow-sm border border-slate-200 relative h-full flex flex-col justify-center">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-800 p-6 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 relative h-full flex flex-col justify-center">
           <div className="flex justify-between items-start">
             <div>
-              <h2 className="font-bold text-slate-800">Status Kedisiplinan</h2>
-              <p className="text-sm text-slate-500">Ringkasan poin pelanggaran siswa.</p>
+              <h2 className="font-bold text-slate-800 dark:text-slate-100">Status Kedisiplinan</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Ringkasan poin pelanggaran siswa.</p>
             </div>
           </div>
 
           <div className="mt-4 flex flex-col sm:flex-row items-center gap-6">
             <div className="text-center">
-              <p className="text-sm font-medium text-slate-500">Total Poin</p>
+              <p className="text-sm font-medium text-slate-500 dark:text-slate-400">Total Poin</p>
               <p className={`text-6xl font-bold tracking-tighter ${progressBarColor.replace('bg-', 'text-')}`}>{totalPoints}</p>
             </div>
             <div className="w-full flex-1">
@@ -292,9 +287,9 @@ export default function StudentDetailPage() {
                   <WarningIcon className="w-3.5 h-3.5" />
                   {warningStatus.text}
                 </span>
-                <span className="text-sm font-medium text-slate-500">Target: 100 Poin</span>
+                <span className="text-sm font-medium text-slate-500 dark:text-slate-400">Target: 100 Poin</span>
               </div>
-              <div className="w-full bg-slate-200 rounded-full h-3 overflow-hidden">
+              <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-3 overflow-hidden">
                 <div
                   className={`h-3 rounded-full ${progressBarColor} transition-all duration-1000 ease-out`}
                   style={{ width: `${progressWidth}%` }}
@@ -308,20 +303,20 @@ export default function StudentDetailPage() {
       {/* 2. Bagian Bawah (Riwayat - 2 Kolom) */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Riwayat Pelanggaran (Kiri) */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-          <div className="p-5 border-b border-slate-200 flex items-center gap-3">
-            <div className="w-10 h-10 flex items-center justify-center bg-red-100 rounded-lg">
-              <BookAlert className="w-5 h-5 text-red-600" />
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+          <div className="p-5 border-b border-slate-200 dark:border-slate-700 flex items-center gap-3">
+            <div className="w-10 h-10 flex items-center justify-center bg-red-100 dark:bg-red-950/50 rounded-lg">
+              <BookAlert className="w-5 h-5 text-red-600 dark:text-red-400" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-800">Riwayat Pelanggaran</h3>
-              <p className="text-xs text-slate-500">Daftar kasus yang tercatat.</p>
+              <h3 className="font-bold text-slate-800 dark:text-slate-100">Riwayat Pelanggaran</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">Daftar kasus yang tercatat.</p>
             </div>
           </div>
           <div className="overflow-x-auto">
             {violations.length > 0 ? (
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-slate-600">
+                <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300">
                   <tr>
                     <th className="text-left font-semibold px-5 py-3">Tanggal</th>
                     <th className="text-left font-semibold px-5 py-3">Jenis Pelanggaran</th>
@@ -329,20 +324,20 @@ export default function StudentDetailPage() {
                     {canManageData && <th className="text-center font-semibold px-5 py-3">Aksi</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
                   {violations.map(v => (
-                    <tr key={v._id}>
-                      <td className="px-5 py-3 whitespace-nowrap text-slate-500">{formatDate(v.date)}</td>
-                      <td className="px-5 py-3 font-medium text-slate-700">{v.rule_id?.violation_name || 'Aturan Dihapus'}</td>
+                    <tr key={v._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition-colors">
+                      <td className="px-5 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">{formatDate(v.date)}</td>
+                      <td className="px-5 py-3 font-medium text-slate-700 dark:text-slate-200">{v.rule_id?.violation_name || 'Aturan Dihapus'}</td>
                       <td className="px-5 py-3 text-center">
-                        <span className="font-bold text-red-600">+{v.rule_id?.points || 0}</span>
+                        <span className="font-bold text-red-600 dark:text-red-400">+{v.rule_id?.points || 0}</span>
                       </td>
                       {canManageData && (
                         <td className="px-5 py-3 text-center whitespace-nowrap">
-                          <button onClick={() => handleEditClick(v)} className="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded-md transition-colors mr-1" title="Edit Pelanggaran">
+                          <button onClick={() => handleEditClick(v)} className="p-1.5 text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 hover:bg-blue-50 dark:hover:bg-slate-700 rounded-md transition-colors mr-1 cursor-pointer" title="Edit Pelanggaran">
                             <Edit className="w-4 h-4" />
                           </button>
-                          <button onClick={() => confirmDelete(v._id)} className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-md transition-colors" title="Hapus Pelanggaran (Meralat Poin)">
+                          <button onClick={() => confirmDelete(v._id)} className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer" title="Hapus Pelanggaran (Meralat Poin)">
                             <Trash2 className="w-4 h-4" />
                           </button>
                         </td>
@@ -358,15 +353,15 @@ export default function StudentDetailPage() {
         </div>
 
         {/* Riwayat Presensi (Kanan) */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex flex-col">
-          <div className="p-5 border-b border-slate-200">
+        <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden flex flex-col">
+          <div className="p-5 border-b border-slate-200 dark:border-slate-700">
             <div className="flex items-center gap-3 mb-4">
-              <div className="w-10 h-10 flex items-center justify-center bg-emerald-100 rounded-lg">
-                <CalendarCheck2 className="w-5 h-5 text-emerald-600" />
+              <div className="w-10 h-10 flex items-center justify-center bg-emerald-100 dark:bg-emerald-950/50 rounded-lg">
+                <CalendarCheck2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               </div>
               <div>
-                <h3 className="font-bold text-slate-800">Riwayat Presensi</h3>
-                <p className="text-xs text-slate-500">Catatan kehadiran harian.</p>
+                <h3 className="font-bold text-slate-800 dark:text-slate-100">Riwayat Presensi</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Catatan kehadiran harian.</p>
               </div>
             </div>
             {/* Filter Tanggal */}
@@ -376,11 +371,11 @@ export default function StudentDetailPage() {
                   type="date"
                   value={selectedDateFilter}
                   onChange={(e) => setSelectedDateFilter(e.target.value)}
-                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 text-slate-600 focus:ring-2 focus:ring-emerald-500 outline-none bg-slate-50"
+                  className="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-200 focus:ring-2 focus:ring-emerald-500 outline-none bg-slate-50 dark:bg-slate-900 transition-colors"
                   title="Filter berdasarkan tanggal spesifik"
                 />
                 {selectedDateFilter && (
-                  <button onClick={() => setSelectedDateFilter('')} className="p-1.5 text-slate-400 hover:text-red-500 transition-colors bg-slate-100 hover:bg-red-50 rounded-lg" title="Hapus filter tanggal">
+                  <button onClick={() => setSelectedDateFilter('')} className="p-1.5 text-slate-400 hover:text-red-500 transition-colors bg-slate-100 dark:bg-slate-700 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg cursor-pointer" title="Hapus filter tanggal">
                     <X className="w-4 h-4" />
                   </button>
                 )}
@@ -390,23 +385,23 @@ export default function StudentDetailPage() {
           <div className="overflow-x-auto flex-1">
             {filteredAttendances.length > 0 ? (
               <table className="w-full text-sm">
-                <thead className="bg-slate-50 text-slate-600">
+                <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300">
                   <tr>
                     <th className="text-left font-semibold px-5 py-3">Tanggal</th>
                     <th className="text-left font-semibold px-5 py-3">Pelajaran & Jam</th>
                     <th className="text-center font-semibold px-5 py-3">Status</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
                   {filteredAttendances.map(a => (
-                    <tr key={a._id}>
-                      <td className="px-5 py-3 whitespace-nowrap text-slate-500">
+                    <tr key={a._id} className="hover:bg-slate-50/50 dark:hover:bg-slate-700/30 transition-colors">
+                      <td className="px-5 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400">
                         {formatDate(a.date)}
-                        <div className="text-xs text-emerald-600 font-medium mt-0.5">{['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][new Date(a.date).getDay()]}</div>
+                        <div className="text-xs text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">{['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'][new Date(a.date).getDay()]}</div>
                       </td>
                       <td className="px-5 py-3">
-                        <div className="font-medium text-slate-700">{a.schedule_id?.subject_id?.name || a.schedule_id?.subject_name || a.schedule_id?.subject || 'Sesi Kelas'}</div>
-                        <div className="text-xs text-slate-500 mt-0.5">{a.schedule_id?.start_time ? `${a.schedule_id.start_time} - ${a.schedule_id.end_time}` : '-'}</div>
+                        <div className="font-medium text-slate-700 dark:text-slate-200">{a.schedule_id?.subject_id?.name || a.schedule_id?.subject_name || a.schedule_id?.subject || 'Sesi Kelas'}</div>
+                        <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">{a.schedule_id?.start_time ? `${a.schedule_id.start_time} - ${a.schedule_id.end_time}` : '-'}</div>
                       </td>
                       <td className="px-5 py-3 text-center">
                         <span className={`px-2.5 py-1 text-xs font-semibold rounded-full ${getAttendanceBadge(a.status)}`}>
@@ -428,20 +423,20 @@ export default function StudentDetailPage() {
 
       {/* Modal Edit Pelanggaran */}
       {isEditModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100">
-              <h3 className="font-bold text-slate-800">Edit Pelanggaran</h3>
-              <button onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={20}/></button>
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-transparent dark:border-slate-700 w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 dark:border-slate-700">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100">Edit Pelanggaran</h3>
+              <button onClick={() => setIsEditModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"><X size={20}/></button>
             </div>
             <form onSubmit={handleEditSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Tanggal</label>
-                <input type="date" required value={violationFormData.date} onChange={e => setViolationFormData({...violationFormData, date: e.target.value})} className="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none"/>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Tanggal</label>
+                <input type="date" required value={violationFormData.date} onChange={e => setViolationFormData({...violationFormData, date: e.target.value})} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none transition-colors"/>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Jenis Pelanggaran</label>
-                <select required value={violationFormData.rule_id} onChange={e => setViolationFormData({...violationFormData, rule_id: e.target.value})} className="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Jenis Pelanggaran</label>
+                <select required value={violationFormData.rule_id} onChange={e => setViolationFormData({...violationFormData, rule_id: e.target.value})} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none transition-colors">
                   <option value="">-- Pilih Aturan --</option>
                   {rules.map(r => (
                     <option key={r._id} value={r._id}>{r.violation_name} (+{r.points} Poin)</option>
@@ -449,11 +444,11 @@ export default function StudentDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Keterangan Tambahan</label>
-                <textarea rows="3" value={violationFormData.description} onChange={e => setViolationFormData({...violationFormData, description: e.target.value})} className="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none resize-none"></textarea>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Keterangan Tambahan</label>
+                <textarea rows="3" value={violationFormData.description} onChange={e => setViolationFormData({...violationFormData, description: e.target.value})} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-emerald-500 outline-none resize-none transition-colors"></textarea>
               </div>
               <div className="flex justify-end pt-2">
-                <button type="submit" className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm transition-colors">Simpan Perubahan</button>
+                <button type="submit" className="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm transition-colors cursor-pointer">Simpan Perubahan</button>
               </div>
             </form>
           </div>
@@ -462,16 +457,16 @@ export default function StudentDetailPage() {
 
       {/* Modal Konfirmasi Hapus */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-xl shadow-lg w-full max-w-sm overflow-hidden text-center p-6 zoom-in-95 animate-in duration-200">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Trash2 className="w-8 h-8 text-red-600" />
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-transparent dark:border-slate-700 w-full max-w-sm overflow-hidden text-center p-6 zoom-in-95 animate-in duration-200">
+            <div className="w-16 h-16 bg-red-100 dark:bg-red-950/50 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Trash2 className="w-8 h-8 text-red-600 dark:text-red-400" />
             </div>
-            <h3 className="text-lg font-bold text-slate-800 mb-2">Hapus Pelanggaran</h3>
-            <p className="text-sm text-slate-500 mb-6">Yakin ingin menghapus riwayat pelanggaran ini? Poin siswa akan otomatis dikurangi.</p>
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100 mb-2">Hapus Pelanggaran</h3>
+            <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">Yakin ingin menghapus riwayat pelanggaran ini? Poin siswa akan otomatis dikurangi.</p>
             <div className="flex justify-center gap-3">
-              <button onClick={() => { setIsDeleteModalOpen(false); setDeleteId(null); }} className="flex-1 px-4 py-2 bg-slate-100 text-slate-700 rounded-lg hover:bg-slate-200 font-medium text-sm transition-colors">Batal</button>
-              <button onClick={executeDelete} className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium text-sm transition-colors">Ya, Hapus</button>
+              <button onClick={() => { setIsDeleteModalOpen(false); setDeleteId(null); }} className="flex-1 px-4 py-2 bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-600 font-medium text-sm transition-colors cursor-pointer">Batal</button>
+              <button onClick={executeDelete} className="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 font-medium text-sm transition-colors cursor-pointer">Ya, Hapus</button>
             </div>
           </div>
         </div>
@@ -479,24 +474,24 @@ export default function StudentDetailPage() {
 
       {/* Modal Edit Data Siswa */}
       {isStudentEditModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
-          <div className="bg-white rounded-xl shadow-lg w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100">
-              <h3 className="font-bold text-slate-800">Edit Data Siswa</h3>
-              <button onClick={() => setIsStudentEditModalOpen(false)} className="text-slate-400 hover:text-slate-600"><X size={20}/></button>
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 z-50 flex items-center justify-center px-4 animate-in fade-in duration-200">
+          <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-transparent dark:border-slate-700 w-full max-w-md overflow-hidden animate-in zoom-in-95 duration-200">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 dark:border-slate-700">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100">Edit Data Siswa</h3>
+              <button onClick={() => setIsStudentEditModalOpen(false)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"><X size={20}/></button>
             </div>
             <form onSubmit={handleEditStudentSubmit} className="p-6 space-y-4">
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">NIS</label>
-                <input type="text" required value={studentFormData.nis} onChange={e => setStudentFormData({...studentFormData, nis: e.target.value})} className="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"/>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">NIS</label>
+                <input type="text" required value={studentFormData.nis} onChange={e => setStudentFormData({...studentFormData, nis: e.target.value})} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors"/>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Nama Lengkap</label>
-                <input type="text" required value={studentFormData.name} onChange={e => setStudentFormData({...studentFormData, name: e.target.value})} className="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"/>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Nama Lengkap</label>
+                <input type="text" required value={studentFormData.name} onChange={e => setStudentFormData({...studentFormData, name: e.target.value})} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors"/>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">Kelas</label>
-                <select required value={studentFormData.class_id} onChange={e => setStudentFormData({...studentFormData, class_id: e.target.value})} className="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Kelas</label>
+                <select required value={studentFormData.class_id} onChange={e => setStudentFormData({...studentFormData, class_id: e.target.value})} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors">
                   <option value="">-- Pilih Kelas --</option>
                   {classes.map(c => (
                     <option key={c._id} value={c._id}>{c.name}</option>
@@ -504,11 +499,11 @@ export default function StudentDetailPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium text-slate-700 mb-1">No. HP Orang Tua (Opsional)</label>
-                <input type="text" value={studentFormData.parrent_phone} onChange={e => setStudentFormData({...studentFormData, parrent_phone: e.target.value})} className="w-full px-3 py-2 text-sm text-slate-800 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"/>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">No. HP Orang Tua (Opsional)</label>
+                <input type="text" value={studentFormData.parrent_phone} onChange={e => setStudentFormData({...studentFormData, parrent_phone: e.target.value})} className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-700 text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none transition-colors"/>
               </div>
               <div className="flex justify-end pt-2">
-                <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm transition-colors">Simpan Perubahan</button>
+                <button type="submit" className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-medium text-sm transition-colors cursor-pointer">Simpan Perubahan</button>
               </div>
             </form>
           </div>

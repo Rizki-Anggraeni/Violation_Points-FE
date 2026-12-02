@@ -12,55 +12,7 @@ export default function OrtuDashboardPage() {
   const [attendances, setAttendances] = useState([]);
   const [violations, setViolations] = useState([]);
   const [schedules, setSchedules] = useState([]);
-  const [selectedDay, setSelectedDay] = useState('Senin');
-  const [isLoading, setIsLoading] = useState(true);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
-  const router = useRouter();
-
-  useEffect(() => {
-    const fetchOrtuData = async () => {
-      try {
-        const [stuRes, attRes, vioRes, schRes] = await Promise.all([
-          api.get('/students'),
-          api.get('/attendances'),
-          api.get('/violations'),
-          api.get('/schedules')
-        ]);
-        
-        // Endpoint students untuk role orang_tua akan mengembalikan array dengan data anak
-        let currentStudent = null;
-        if (stuRes.data && stuRes.data.length > 0) {
-          currentStudent = stuRes.data[0];
-          setStudent(currentStudent);
-        }
-        
-        // Urutkan presensi dari yang terbaru
-        setAttendances(attRes.data.sort((a, b) => new Date(b.date) - new Date(a.date)));
-        
-        // Urutkan pelanggaran dari yang terbaru
-        const sortedViolations = vioRes.data.sort((a, b) => new Date(b.date) - new Date(a.date));
-        setViolations(sortedViolations);
-
-        // Filter jadwal sesuai dengan kelas anak
-        if (currentStudent && currentStudent.class_id) {
-          const classId = currentStudent.class_id._id || currentStudent.class_id;
-          const mySchedules = schRes.data.filter(s => (s.class_id?._id || s.class_id) === classId);
-          setSchedules(mySchedules);
-        }
-      } catch (error) {
-        console.error('Gagal mengambil data orang tua:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    
-    // Set default hari sesuai dengan hari saat ini
-    const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-    const currentDay = days[new Date().getDay()];
-    if (currentDay !== 'Minggu' && currentDay !== 'Sabtu') {
-      setSelectedDay(currentDay);
-    }
+  const [selectedDay, setSelectedDay] = useState(() => { const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu']; 
     
     fetchOrtuData();
   }, []);
@@ -255,7 +207,7 @@ export default function OrtuDashboardPage() {
                       <td className="px-4 py-3 whitespace-nowrap text-slate-500">{formatDate(v.date)}</td>
                       <td className="px-4 py-3">
                         <div className="font-medium text-slate-800 line-clamp-2">{v.rule_id?.violation_name || 'Pelanggaran Dihapus'}</div>
-                        {v.description && <div className="text-xs text-slate-500 mt-1 italic line-clamp-1">"{v.description}"</div>}
+                        {v.description && <div className="text-xs text-slate-500 mt-1 italic line-clamp-1">&quot;{v.description}&quot;</div>}
                       </td>
                       <td className="px-4 py-3 text-center">
                         <span className="inline-flex items-center justify-center bg-red-100 text-red-700 font-bold px-2.5 py-1 rounded-full text-xs min-w-12">
