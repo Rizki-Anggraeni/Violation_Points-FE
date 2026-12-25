@@ -12,13 +12,21 @@ import {
   LogOut
 } from 'lucide-react';
 
-export default function DashboardClientLayout({ children, initialRole = '' }) {
+export default function DashboardClientLayout({ children, initialRole = '', initialDisplayName = '' }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [headerSearch, setHeaderSearch] = useState('');
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [notification, setNotification] = useState('');
   const router = useRouter();
   const role = initialRole;
+  const isSuperadmin = role === 'superadmin';
+  const displayName = initialDisplayName || (isSuperadmin ? 'Superadmin Sistem' : 'Guru Agung Rizki');
+  const initials = displayName
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || '')
+    .join('') || 'SA';
 
   useEffect(() => {
     // Cek apakah ada pesan error dari middleware di URL
@@ -75,24 +83,32 @@ export default function DashboardClientLayout({ children, initialRole = '' }) {
             </button>
           </div>
 
-          {/* Search Input Kiri/Tengah */}
-          <div className="flex-1 max-w-xl px-4 hidden sm:block">
-            <div className="relative group">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 w-5 h-5 group-focus-within:text-emerald-500 transition-colors" />
-              <input
-                type="text"
-                value={headerSearch}
-                onChange={(e) => setHeaderSearch(e.target.value)}
-                placeholder="Cari data siswa atau kelas..."
-                className="w-full pl-10 pr-10 py-2 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 bg-slate-100 dark:bg-slate-700/80 border border-transparent dark:border-slate-600 rounded-lg focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:focus:ring-emerald-900/40 transition-all outline-none"
-              />
-              {headerSearch && (
-                <button onClick={() => setHeaderSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
-                  <X className="w-4 h-4" />
-                </button>
-              )}
+          {/* Search Input Kiri/Tengah (disembunyikan untuk SUPERADMIN agar terpisah dari operasional siswa) */}
+          {!isSuperadmin ? (
+            <div className="flex-1 max-w-xl px-4 hidden sm:block">
+              <div className="relative group">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-400 w-5 h-5 group-focus-within:text-emerald-500 transition-colors" />
+                <input
+                  type="text"
+                  value={headerSearch}
+                  onChange={(e) => setHeaderSearch(e.target.value)}
+                  placeholder="Cari data siswa atau kelas..."
+                  className="w-full pl-10 pr-10 py-2 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 bg-slate-100 dark:bg-slate-700/80 border border-transparent dark:border-slate-600 rounded-lg focus:bg-white dark:focus:bg-slate-900 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:focus:ring-emerald-900/40 transition-all outline-none"
+                />
+                {headerSearch && (
+                  <button onClick={() => setHeaderSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer">
+                    <X className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="hidden sm:flex items-center px-2">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                Mode Manajemen Master Data
+              </span>
+            </div>
+          )}
 
           {/* Actions Kanan: Toggle Dark Mode & Profile Info */}
           <div className="flex items-center justify-end ml-auto space-x-3 sm:space-x-4 relative">
@@ -102,11 +118,15 @@ export default function DashboardClientLayout({ children, initialRole = '' }) {
             {/* Profile Info Button */}
             <button onClick={() => setIsProfileOpen(!isProfileOpen)} className="flex items-center space-x-3 focus:outline-none cursor-pointer">
               <div className="text-right hidden sm:block">
-                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Guru Agung Rizki</p>
+                <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{displayName}</p>
                 <p className="text-xs text-slate-500 dark:text-slate-400 uppercase">{role ? role.replace(/_/g, ' ') : 'PENGGUNA'}</p>
               </div>
-              <span className="w-10 h-10 rounded-full bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-200 dark:border-emerald-800 shadow-sm">
-                GA
+              <span className={`w-10 h-10 rounded-full flex items-center justify-center font-bold border shadow-sm ${
+                isSuperadmin
+                  ? 'bg-amber-100 dark:bg-amber-950 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
+                  : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 border-emerald-200 dark:border-emerald-800'
+              }`}>
+                {initials}
               </span>
             </button>
 
@@ -114,7 +134,7 @@ export default function DashboardClientLayout({ children, initialRole = '' }) {
             {isProfileOpen && (
               <div className="absolute top-full right-0 mt-2 w-48 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-lg py-2 z-50 animate-in fade-in zoom-in-95 duration-150">
                 <div className="px-4 py-2 border-b border-slate-100 dark:border-slate-700 sm:hidden">
-                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Guru Agung Rizki</p>
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{displayName}</p>
                   <p className="text-xs text-slate-500 dark:text-slate-400 uppercase">{role ? role.replace(/_/g, ' ') : 'PENGGUNA'}</p>
                 </div>
                 <button

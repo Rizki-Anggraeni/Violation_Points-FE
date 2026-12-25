@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { User, Lock, CheckCircle2 } from 'lucide-react';
 import ThemeToggle from '../../../components/ThemeToggle';
 
+const ADMIN_WHATSAPP_NUMBER = '6286871816801';
+
 export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -38,7 +40,9 @@ export default function LoginPage() {
       const userRole = decodedPayload.role;
 
       // Arahkan user sesuai dengan role-nya
-      if (userRole === 'orang_tua') {
+      if (userRole === 'superadmin') {
+        router.push('/dashboard/superadmin/staff');
+      } else if (userRole === 'orang_tua') {
         router.push('/dashboard/wali-murid');
       } else {
         router.push('/dashboard');
@@ -171,9 +175,18 @@ export default function LoginPage() {
                   Remember Me
                 </span>
               </label>
-              <Link href="#" className="text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline transition-all">
+              <a
+                href={`https://wa.me/${ADMIN_WHATSAPP_NUMBER}?text=${encodeURIComponent(
+                  username.trim()
+                    ? `Halo Admin SMKN Pringsurat, saya lupa password akun Sistem Poin Pelanggaran dengan username "${username.trim()}". Mohon bantuannya untuk reset password.`
+                    : 'Halo Admin SMKN Pringsurat, saya lupa password akun Sistem Poin Pelanggaran. Mohon bantuannya untuk reset password.'
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-sm font-bold text-blue-600 dark:text-blue-400 hover:text-blue-700 dark:hover:text-blue-300 hover:underline transition-all"
+              >
                 Forget Password?
-              </Link>
+              </a>
             </div>
 
             {/* Action Buttons */}

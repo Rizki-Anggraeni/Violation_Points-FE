@@ -25,6 +25,15 @@ import ChangePassword from '../../../components/ChangePassword';
 import ThemeToggle from '../../../components/ThemeToggle';
 import { useTheme } from '../../../context/ThemeContext';
 
+const formatWhatsAppNumber = (rawPhone) => {
+  if (!rawPhone) return '';
+  const digits = String(rawPhone).replace(/\D/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('0')) return `62${digits.slice(1)}`;
+  if (digits.startsWith('62')) return digits;
+  return `62${digits}`;
+};
+
 export default function DashboardWaliMurid() {
   const [activeTab, setActiveTab] = useState('pelanggaran');
   const [selectedDate, setSelectedDate] = useState(new Date());
@@ -117,8 +126,9 @@ export default function DashboardWaliMurid() {
     name: studentData.name,
     nis: studentData.nis,
     className: studentData.class_id?.name || '-',
-    homeroomTeacher: 'Wali Kelas',
-    homeroomPhone: '6281234567890',
+    homeroomTeacher: studentData.homeroom_teacher?.name || 'Wali Kelas',
+    homeroomPhone: formatWhatsAppNumber(studentData.homeroom_teacher?.phone),
+    homeroomPhoneDisplay: studentData.homeroom_teacher?.phone || '',
     violationPoints: studentData.total_points || 0,
     maxPoints: 100,
   };
@@ -173,8 +183,12 @@ export default function DashboardWaliMurid() {
   ];
 
   const handleWhatsAppContact = () => {
+    if (!student.homeroomPhone) {
+      alert('Nomor WhatsApp Wali Kelas belum diatur oleh Superadmin. Silakan hubungi admin sekolah.');
+      return;
+    }
     const message = encodeURIComponent(`Halo Pak/Bu ${student.homeroomTeacher}, saya orang tua dari ${student.name} (${student.className}) ingin berdiskusi mengenai perkembangan anak saya di sekolah...`);
-    window.open(`https://wa.me/${student.homeroomPhone}?text=${message}`, '_blank');
+    window.open(`https://wa.me/${student.homeroomPhone}?text=${message}`, '_blank', 'noopener,noreferrer');
   };
 
   const handleLogout = () => {
@@ -620,9 +634,13 @@ export default function DashboardWaliMurid() {
               <MessageCircle className="w-6 h-6 text-white fill-white/20" />
             </div>
             <div>
-              <h3 className="font-bold text-base md:text-lg">Hubungi Wali Kelas</h3>
+              <h3 className="font-bold text-base md:text-lg">
+                Hubungi Wali Kelas{student.homeroomTeacher !== 'Wali Kelas' ? ` (${student.homeroomTeacher})` : ''}
+              </h3>
               <p className="text-sky-100 text-xs md:text-sm mt-0.5">
-                Tanya perkembangan anak via WhatsApp
+                {student.homeroomPhoneDisplay
+                  ? `Tanya perkembangan anak via WhatsApp (${student.homeroomPhoneDisplay})`
+                  : 'Nomor WhatsApp Wali Kelas belum diatur'}
               </p>
             </div>
           </div>

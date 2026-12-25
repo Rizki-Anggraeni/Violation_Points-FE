@@ -71,6 +71,10 @@ export default function DashboardPage() {
   const router = useRouter();
 
   useEffect(() => {
+    if (role === 'superadmin') {
+      router.push('/dashboard/superadmin/staff');
+      return;
+    }
     if (role === 'orang_tua') {
       router.push('/dashboard/wali-murid');
       return;

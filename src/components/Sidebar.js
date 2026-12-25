@@ -16,7 +16,11 @@ import {
   FileText,
   Table,
   Key,
-  Activity
+  Activity,
+  ShieldCheck,
+  UserCog,
+  School,
+  Users
 } from 'lucide-react';
 import ChangePassword from './ChangePassword';
 
@@ -37,11 +41,12 @@ export default function Sidebar({ role, onLogout, isOpen, setIsOpen }) {
     }));
   };
 
-  // Pengecekan role: admin, bk (atau guru_bk), guru, dan wali_kelas bisa melihat Data Master
-  const isMasterVisible = role === 'admin' || role === 'bk' || role === 'guru_bk' || role === 'guru' || role === 'wali_kelas';
-  const canSeeTeachers = role === 'admin' || role === 'bk' || role === 'guru_bk';
-  const isBKorAdmin = role === 'admin' || role === 'bk' || role === 'guru_bk';
-  const canInputAttendance = role === 'admin' || role === 'guru' || role === 'wali_kelas';
+  // Pengecekan role: superadmin memiliki panel khusus terpisah dari operasional BK/harian
+  const isSuperadmin = role === 'superadmin';
+  const isMasterVisible = !isSuperadmin && (role === 'admin' || role === 'bk' || role === 'guru_bk' || role === 'guru' || role === 'wali_kelas');
+  const canSeeTeachers = !isSuperadmin && (role === 'admin' || role === 'bk' || role === 'guru_bk');
+  const isBKorAdmin = !isSuperadmin && (role === 'admin' || role === 'bk' || role === 'guru_bk');
+  const canInputAttendance = !isSuperadmin && (role === 'admin' || role === 'guru' || role === 'wali_kelas' || role === 'sekretaris');
 
   return (
     <>
@@ -59,6 +64,57 @@ export default function Sidebar({ role, onLogout, isOpen, setIsOpen }) {
         {/* Menu Navigasi */}
         <div className="flex-1 overflow-y-auto py-6 custom-scrollbar">
           <nav className="space-y-2 px-4" suppressHydrationWarning>
+            {isSuperadmin ? (
+              <>
+                <div className="px-3 pb-2 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                  <ShieldCheck className="w-4 h-4" />
+                  <span>Panel Superadmin</span>
+                </div>
+
+                {/* Kelola Staff */}
+                <Link
+                  href="/dashboard/superadmin/staff"
+                  onClick={() => setIsOpen && setIsOpen(false)}
+                  className={`flex items-center px-3 py-2.5 rounded-lg transition-all duration-200 group ${
+                    pathname.startsWith('/dashboard/superadmin/staff') || pathname.startsWith('/dashboard/superadmin/bk-accounts')
+                      ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 font-semibold'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <UserCog className={`w-5 h-5 mr-3 transition-colors ${pathname.startsWith('/dashboard/superadmin/staff') || pathname.startsWith('/dashboard/superadmin/bk-accounts') ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500 group-hover:text-blue-500 dark:group-hover:text-blue-400'}`} />
+                  <span className="text-sm font-medium">Kelola Staff</span>
+                </Link>
+
+                {/* Akun Wali Murid */}
+                <Link
+                  href="/dashboard/superadmin/parents"
+                  onClick={() => setIsOpen && setIsOpen(false)}
+                  className={`flex items-center px-3 py-2.5 rounded-lg transition-all duration-200 group ${
+                    pathname.startsWith('/dashboard/superadmin/parents')
+                      ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 font-semibold'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <Users className={`w-5 h-5 mr-3 transition-colors ${pathname.startsWith('/dashboard/superadmin/parents') ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500 group-hover:text-blue-500 dark:group-hover:text-blue-400'}`} />
+                  <span className="text-sm font-medium">Akun Wali Murid</span>
+                </Link>
+
+                {/* Kelola Kelas */}
+                <Link
+                  href="/dashboard/superadmin/classes"
+                  onClick={() => setIsOpen && setIsOpen(false)}
+                  className={`flex items-center px-3 py-2.5 rounded-lg transition-all duration-200 group ${
+                    pathname.startsWith('/dashboard/superadmin/classes')
+                      ? 'bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 font-semibold'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                  }`}
+                >
+                  <School className={`w-5 h-5 mr-3 transition-colors ${pathname.startsWith('/dashboard/superadmin/classes') ? 'text-blue-600 dark:text-blue-400' : 'text-slate-400 dark:text-slate-500 group-hover:text-blue-500 dark:group-hover:text-blue-400'}`} />
+                  <span className="text-sm font-medium">Kelola Kelas</span>
+                </Link>
+              </>
+            ) : (
+              <>
             {/* Dashboard */}
             <Link
               href="/dashboard"
@@ -169,6 +225,8 @@ export default function Sidebar({ role, onLogout, isOpen, setIsOpen }) {
                 </div>
               )}
             </div>
+              </>
+            )}
           </nav>
         </div>
 
