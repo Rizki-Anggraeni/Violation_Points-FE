@@ -11,6 +11,7 @@ export default function DataWaliKelasPage() {
   const [classFilter, setClassFilter] = useState('');
   const [roleFilter, setRoleFilter] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [userRole, setUserRole] = useState('');
 
   // State untuk Modal Assign Kelas
   const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
@@ -36,17 +37,30 @@ export default function DataWaliKelasPage() {
 
   useEffect(() => {
     let ignore = false;
+    let detectedRole = '';
+    try {
+      const token = localStorage.getItem('token');
+      if (token) {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        detectedRole = payload.role || '';
+      }
+    } catch {
+      detectedRole = '';
+    }
+
     Promise.all([
       api.get('/users/staff'),
       api.get('/classes')
     ]).then(([staffRes, classRes]) => {
       if (!ignore) {
+        setUserRole(detectedRole);
         setTeachers(staffRes.data || []);
         setClasses(classRes.data || []);
         setIsLoading(false);
       }
     }).catch((error) => {
       if (!ignore) {
+        setUserRole(detectedRole);
         console.error('Gagal mengambil data staf:', error);
         setIsLoading(false);
       }
@@ -93,10 +107,12 @@ export default function DataWaliKelasPage() {
           <h2 className="text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Data Wali Kelas & Sekretaris</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Kelola akun staf dan tugaskan (assign) mereka ke kelas tertentu.</p>
         </div>
-        <button onClick={() => alert('Fitur tambah user akan dibuat di halaman kelola akun.')} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm cursor-pointer">
-          <UserPlus className="w-4 h-4 mr-2" />
-          Tambah Staf
-        </button>
+        {userRole && userRole !== 'guru_bk' && userRole !== 'bk' && (
+          <button onClick={() => alert('Fitur tambah user akan dibuat di halaman kelola akun.')} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm cursor-pointer">
+            <UserPlus className="w-4 h-4 mr-2" />
+            Tambah Staf
+          </button>
+        )}
       </div>
 
       {/* Filter & Search Bar */}
