@@ -11,7 +11,7 @@ export default function ThemeToggle({ className = '' }) {
   if (!mounted) {
     return (
       <div 
-        className={`w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 animate-pulse ${className}`} 
+        className={`w-9 h-9 rounded bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 ${className}`} 
         aria-hidden="true" 
       />
     );
@@ -25,19 +25,17 @@ export default function ThemeToggle({ className = '' }) {
       onClick={toggleTheme}
       aria-label={isDark ? 'Ganti ke Mode Terang (Light Mode)' : 'Ganti ke Mode Gelap (Dark Mode)'}
       title={isDark ? 'Ganti ke Mode Terang' : 'Ganti ke Mode Gelap'}
-      className={`relative p-2.5 rounded-xl border transition-all duration-200 outline-none focus:ring-2 focus:ring-emerald-500/50 flex items-center justify-center cursor-pointer group shadow-sm ${
+      className={`p-2 rounded border transition-colors outline-none flex items-center justify-center cursor-pointer ${
         isDark
-          ? 'bg-slate-800 hover:bg-slate-700 text-amber-400 border-slate-700 hover:border-slate-600'
-          : 'bg-white hover:bg-slate-100 text-slate-700 hover:text-slate-900 border-slate-200 hover:border-slate-300'
+          ? 'bg-slate-800 hover:bg-slate-700 text-amber-400 border-slate-600'
+          : 'bg-white hover:bg-slate-100 text-slate-700 border-slate-300'
       } ${className}`}
     >
-      <div className="relative w-5 h-5 flex items-center justify-center">
-        {isDark ? (
-          <Sun className="w-5 h-5 transition-transform duration-300 rotate-0 scale-100 text-amber-400 group-hover:rotate-45" />
-        ) : (
-          <Moon className="w-5 h-5 transition-transform duration-300 rotate-0 scale-100 text-indigo-600 group-hover:-rotate-12" />
-        )}
-      </div>
+      {isDark ? (
+        <Sun className="w-4 h-4 text-amber-400" />
+      ) : (
+        <Moon className="w-4 h-4 text-slate-700" />
+      )}
       <span className="sr-only">Toggle Dark Mode</span>
     </button>
   );

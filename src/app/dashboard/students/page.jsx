@@ -180,7 +180,7 @@ export default function DataSiswaPage() {
             setFormData({ nis: '', name: '', class_id: '', parrent_phone: '' });
             setEditId(null);
             setIsModalOpen(true);
-          }} className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm cursor-pointer">
+          }} className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-[#0f5c4d] hover:bg-[#0b473b] rounded-md transition-colors cursor-pointer">
             <Plus className="w-4 h-4 mr-2" />
             Tambah Siswa
           </button>
@@ -256,11 +256,8 @@ export default function DataSiswaPage() {
                       </span>
                     </td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                        student.total_points > 0 
-                          ? 'bg-red-100 dark:bg-red-950/60 text-red-800 dark:text-red-300' 
-                          : 'bg-green-100 dark:bg-green-950/60 text-green-800 dark:text-green-300'
-                      }`}>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-100">
+                        <span className={`w-2 h-2 rounded-full ${student.total_points > 0 ? 'bg-red-600' : 'bg-emerald-600'}`} />
                         {student.total_points} Poin
                       </span>
                     </td>

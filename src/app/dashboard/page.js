@@ -11,14 +11,11 @@ import {
   Plus, 
   MoreVertical, 
   BookOpen,
-  Brain,
-  Sparkles,
   ArrowRight,
   CheckCircle,
   Phone,
   X,
   Info,
-  Activity,
   AlertCircle,
   MessageSquare
 } from 'lucide-react';
@@ -183,38 +180,33 @@ export default function DashboardPage() {
   return (
     <div className="space-y-6">
       {/* Grid Statistik */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard title="Total Siswa" value={totalSiswa} icon={Users} color="text-slate-700" bg="bg-slate-100" />
-        <StatCard title="Pelanggaran (Bulan Ini)" value={pelanggaranBulanIni} icon={TrendingUp} color="text-slate-700" bg="bg-slate-100" />
-        <StatCard title="Kasus Berat" value={kasusBerat} icon={AlertTriangle} color="text-slate-700" bg="bg-slate-100" />
-        <StatCard title="Siswa Peringatan" value={siswaPeringatan} icon={ShieldAlert} color="text-slate-700" bg="bg-slate-100" />
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard title="Total Siswa" value={totalSiswa} icon={Users} />
+        <StatCard title="Pelanggaran (Bulan Ini)" value={pelanggaranBulanIni} icon={TrendingUp} />
+        <StatCard title="Kasus Berat" value={kasusBerat} icon={AlertTriangle} highlight="danger" />
+        <StatCard title="Siswa Peringatan" value={siswaPeringatan} icon={ShieldAlert} />
       </div>
 
       {/* SECTION KHUSUS GURU BK & ADMIN: Deteksi Tingkat Kerawanan Siswa (BK) */}
       {(role === 'admin' || role === 'guru_bk' || role === 'bk') && (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden transition-colors">
+        <div className="bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden transition-colors">
           {/* Header */}
-          <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-6 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div className="space-y-1">
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 bg-indigo-500/20 border border-indigo-400/30 rounded-full text-indigo-300 text-xs font-semibold uppercase tracking-wider">
-                <Sparkles className="w-3.5 h-3.5 text-indigo-400" />
-                Sistem Deteksi Dini Bimbingan Konseling (BK)
-              </div>
-              <h3 className="text-lg sm:text-xl font-bold tracking-tight flex items-center gap-2">
-                <Brain className="w-5 h-5 text-indigo-400" />
-                Peta Kerawanan Siswa Terhadap Pelanggaran
+          <div className="p-5 sm:px-6 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-base sm:text-lg font-bold text-slate-800 dark:text-slate-100">
+                Pemetaan Kerawanan Siswa (Metode KNN)
               </h3>
-              <p className="text-xs sm:text-sm text-slate-300 max-w-2xl">
-                Membantu Guru BK mendeteksi siswa yang berpotensi mengulangi pelanggaran berikutnya dengan memadukan akumulasi poin, rekap alpa, dan keterlambatan.
+              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 max-w-2xl">
+                Rekap siswa yang berpotensi mengulangi pelanggaran berdasarkan akumulasi poin, alpa, dan keterlambatan.
               </p>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
               <Link
                 href="/dashboard/student-risk"
-                className="inline-flex items-center gap-1.5 px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs sm:text-sm rounded-lg transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0f5c4d] hover:bg-[#0b473b] text-white font-medium text-xs sm:text-sm rounded-md transition-colors"
               >
-                Lihat Peta Lengkap
+                Lihat Semua Data
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
@@ -222,20 +214,20 @@ export default function DashboardPage() {
 
           {/* Quick Stats Bar */}
           {knnStats && (
-            <div className="grid grid-cols-3 divide-x divide-slate-100 dark:divide-slate-700 border-b border-slate-100 dark:border-slate-700 bg-slate-50/50 dark:bg-slate-800/50">
+            <div className="grid grid-cols-3 divide-x divide-[#E2E8F0] dark:divide-slate-700 border-b border-[#E2E8F0] dark:border-slate-700 bg-white dark:bg-slate-800">
               <div className="p-4 text-center">
-                <span className="text-xs font-semibold text-rose-600 dark:text-rose-400 block uppercase tracking-wider">Kategori Rawan</span>
-                <span className="text-2xl font-bold text-rose-700 dark:text-rose-400">{knnStats.total_rawan}</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block uppercase tracking-wider">Kategori Rawan</span>
+                <span className="text-2xl font-bold text-red-600 dark:text-red-400">{knnStats.total_rawan}</span>
                 <span className="text-[11px] text-slate-400 dark:text-slate-400 block mt-0.5">{knnStats.percentage_rawan}% butuh tindakan segera</span>
               </div>
               <div className="p-4 text-center">
-                <span className="text-xs font-semibold text-amber-600 dark:text-amber-400 block uppercase tracking-wider">Kategori Waspada</span>
-                <span className="text-2xl font-bold text-amber-700 dark:text-amber-400">{knnStats.total_waspada}</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block uppercase tracking-wider">Kategori Waspada</span>
+                <span className="text-2xl font-bold text-slate-800 dark:text-slate-100">{knnStats.total_waspada}</span>
                 <span className="text-[11px] text-slate-400 dark:text-slate-400 block mt-0.5">{knnStats.percentage_waspada}% perlu dipantau</span>
               </div>
               <div className="p-4 text-center">
-                <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 block uppercase tracking-wider">Kategori Aman</span>
-                <span className="text-2xl font-bold text-emerald-700 dark:text-emerald-400">{knnStats.total_aman}</span>
+                <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block uppercase tracking-wider">Kategori Aman</span>
+                <span className="text-2xl font-bold text-slate-800 dark:text-slate-100">{knnStats.total_aman}</span>
                 <span className="text-[11px] text-slate-400 dark:text-slate-400 block mt-0.5">{knnStats.percentage_aman}% tertib disiplin</span>
               </div>
             </div>
@@ -289,37 +281,34 @@ export default function DashboardPage() {
                             </div>
                           </td>
                           <td className="px-4 py-3 text-center whitespace-nowrap">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
+                            <span className={`text-xs font-semibold ${
                               item.metrics.points >= 50 
-                                ? 'bg-rose-100 dark:bg-rose-950/50 text-rose-700 dark:text-rose-400' 
-                                : 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
+                                ? 'text-red-600 dark:text-red-400' 
+                                : 'text-slate-700 dark:text-slate-200'
                             }`}>
                               {item.metrics.points} Poin
                             </span>
                           </td>
-                          <td className="px-4 py-3 text-center font-semibold text-rose-600 dark:text-rose-400">
-                            {item.metrics.alpa > 0 ? `${item.metrics.alpa} hari` : '0'}
+                          <td className="px-4 py-3 text-center font-medium text-slate-700 dark:text-slate-300">
+                            {item.metrics.alpa > 0 ? <span className="text-red-600 dark:text-red-400 font-semibold">{item.metrics.alpa} hari</span> : '0'}
                           </td>
-                          <td className="px-4 py-3 text-center font-semibold text-amber-600 dark:text-amber-400">
+                          <td className="px-4 py-3 text-center font-medium text-slate-700 dark:text-slate-300">
                             {item.metrics.late > 0 ? `${item.metrics.late}x` : '0'}
                           </td>
                           <td className="px-4 py-3">
                             <div className="space-y-1">
-                              <div className="flex items-center gap-1.5">
-                                <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold border ${
-                                  isRawan 
-                                    ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800' 
-                                    : 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800'
-                                }`}>
+                              <div className="flex items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                                  <span className={`w-2 h-2 rounded-full ${isRawan ? 'bg-red-600' : 'bg-amber-500'}`} />
                                   {item.classification?.label}
                                 </span>
-                                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
-                                  {item.classification?.confidence} yakin
+                                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                                  ({item.classification?.confidence})
                                 </span>
                               </div>
-                              <div className="w-28 bg-slate-100 dark:bg-slate-700 h-1.5 rounded-full overflow-hidden">
+                              <div className="w-28 bg-slate-100 dark:bg-slate-700 h-1.5 rounded-sm overflow-hidden">
                                 <div
-                                  className={`h-full rounded-full ${isRawan ? 'bg-rose-500' : 'bg-amber-500'}`}
+                                  className={`h-full ${isRawan ? 'bg-red-600' : 'bg-amber-500'}`}
                                   style={{ width: isRawan ? '90%' : '55%' }}
                                 />
                               </div>
@@ -334,10 +323,10 @@ export default function DashboardPage() {
                             <div className="flex items-center justify-center gap-1.5">
                               <button
                                 onClick={() => openKnnModal(item)}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg transition-colors border border-indigo-200 dark:border-indigo-800 cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-md transition-colors border border-[#E2E8F0] dark:border-slate-600 cursor-pointer"
                               >
-                                <Info className="w-3.5 h-3.5" />
-                                Penjelasan
+                                <Info className="w-3.5 h-3.5 text-slate-400" />
+                                Detail
                               </button>
                               {item.student.parrent_phone && (
                                 <a
@@ -384,7 +373,7 @@ export default function DashboardPage() {
                       color: '#f8fafc'
                     }} 
                   />
-                  <Bar dataKey="poin" fill="#3b82f6" radius={[4, 4, 0, 0]} barSize={32} />
+                  <Bar dataKey="poin" fill="#0f5c4d" radius={[3, 3, 0, 0]} barSize={32} />
                 </BarChart>
               </ResponsiveContainer>
             )}
@@ -469,7 +458,7 @@ export default function DashboardPage() {
                   <td className="px-6 py-4 font-medium text-slate-800 dark:text-slate-100">{item.student_id?.name || 'Siswa Dihapus'}</td>
                   <td className="px-6 py-4">{item.rule_id?.violation_name || 'Aturan Dihapus'}</td>
                   <td className="px-6 py-4">
-                    <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-100 dark:bg-red-950/50 text-red-800 dark:text-red-300">
+                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border border-[#E2E8F0] dark:border-slate-700 text-red-600 dark:text-red-400">
                       +{item.rule_id?.points || 0}
                     </span>
                   </td>
@@ -481,19 +470,14 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Modal Penjelasan Kasus Ramah Orang Awam */}
+      {/* Modal Penjelasan Kasus */}
       {isKnnModalOpen && selectedKnnDetail && (
-        <div className="fixed inset-0 bg-slate-900/60 dark:bg-black/75 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-700 w-full max-w-xl max-h-[90vh] overflow-y-auto zoom-in-95 animate-in duration-200">
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-800 z-10">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-xl">
-                  <Brain className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Penjelasan Kerawanan Siswa</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Hasil analisis kecerdasan buatan berbasis data sekolah</p>
-                </div>
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-black/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 rounded-lg shadow-xl border border-slate-200 dark:border-slate-700 w-full max-w-xl max-h-[90vh] overflow-y-auto">
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-800 z-10">
+              <div>
+                <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Detail Kerawanan Siswa</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Ringkasan perhitungan metode KNN berdasarkan data poin dan presensi</p>
               </div>
               <button
                 onClick={() => setIsKnnModalOpen(false)}
@@ -513,11 +497,12 @@ export default function DashboardPage() {
                   </p>
                 </div>
                 <div>
-                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${
-                    selectedKnnDetail.classification.label === 'Rawan' ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-300 dark:border-rose-800' :
-                    selectedKnnDetail.classification.label === 'Waspada' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-800' :
-                    'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800'
-                  }`}>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border border-[#E2E8F0] dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                    <span className={`w-2 h-2 rounded-full ${
+                      selectedKnnDetail.classification.label === 'Rawan' ? 'bg-red-600' :
+                      selectedKnnDetail.classification.label === 'Waspada' ? 'bg-amber-500' :
+                      'bg-emerald-600'
+                    }`} />
                     Status: {selectedKnnDetail.classification.label}
                   </span>
                 </div>
@@ -566,12 +551,12 @@ export default function DashboardPage() {
               </div>
 
               {/* Rencana Tindakan untuk Guru BK */}
-              <div className="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 p-4 rounded-xl">
-                <h5 className="text-xs font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                  <MessageSquare className="w-4 h-4 text-indigo-700 dark:text-indigo-400" />
-                  Rencana Tindakan Guru BK (Solusi)
+              <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 p-4 rounded-lg">
+                <h5 className="text-xs font-bold text-blue-900 dark:text-blue-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                  <MessageSquare className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                  Rencana Tindakan Guru BK
                 </h5>
-                <p className="text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed">
+                <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
                   {selectedKnnDetail.classification.recommendation}
                 </p>
               </div>
@@ -615,16 +600,19 @@ export default function DashboardPage() {
   );
 }
 
-function StatCard({ title, value, icon: Icon, color, bg }) {
+function StatCard({ title, value, icon: Icon, highlight }) {
+  const valueColor =
+    highlight === 'danger'
+      ? 'text-red-600 dark:text-red-400'
+      : 'text-slate-800 dark:text-slate-100';
+
   return (
-    <div className="bg-white dark:bg-slate-800 p-6 rounded-xl border border-slate-100 dark:border-slate-700 shadow-sm flex items-center space-x-4 transition-colors">
-      <div className={`p-3 rounded-lg ${color} ${bg} dark:bg-slate-700/80 dark:text-slate-200`}>
-        <Icon className="w-6 h-6" />
-      </div>
+    <div className="bg-white dark:bg-slate-800 p-4 rounded-sm border border-[#E2E8F0] dark:border-slate-700 flex items-center justify-between transition-colors">
       <div>
-        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">{title}</p>
-        <h4 className="text-2xl font-bold text-slate-800 dark:text-slate-100">{value}</h4>
+        <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{title}</p>
+        <h4 className={`text-2xl font-bold mt-1 ${valueColor}`}>{value}</h4>
       </div>
+      <Icon className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0" />
     </div>
   );
 }
@@ -727,18 +715,18 @@ function WaliKelasDashboard({ role }) {
           <h2 className="text-xl font-bold text-slate-800 dark:text-slate-100">Dashboard {role === 'wali_kelas' ? 'Wali Kelas' : 'Sekretaris'}</h2>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Pantau statistik dan kehadiran siswa di kelas Anda.</p>
         </div>
-        <Link href="/dashboard/classes" className="inline-flex items-center justify-center px-4 py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-medium rounded-lg transition-colors shadow-sm w-full sm:w-auto">
+        <Link href="/dashboard/classes" className="inline-flex items-center justify-center px-4 py-2 bg-[#0f5c4d] hover:bg-[#0b473b] text-white text-sm font-medium rounded-md transition-colors w-full sm:w-auto">
           <BookOpen className="w-4 h-4 mr-2" />
           Lihat Jadwal Kelas
         </Link>
       </div>
 
-      {/* Row 1: Grid Statistik Modern */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard title="Total Siswa Kelas" value={totalSiswa} icon={Users} color="text-slate-600" bg="bg-slate-50" />
-        <StatCard title="Poin Bulan Ini" value={poinBulanIni} icon={BarChart3} color="text-emerald-600" bg="bg-emerald-50" />
-        <StatCard title="Kasus Berat" value={kasusBerat} icon={ShieldAlert} color="text-red-600" bg="bg-red-50" />
-        <StatCard title="Siswa dlm Pantauan" value={siswaPantauan} icon={Eye} color="text-amber-600" bg="bg-amber-50" />
+      {/* Row 1: Grid Statistik */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <StatCard title="Total Siswa Kelas" value={totalSiswa} icon={Users} />
+        <StatCard title="Poin Bulan Ini" value={poinBulanIni} icon={BarChart3} />
+        <StatCard title="Kasus Berat" value={kasusBerat} icon={ShieldAlert} highlight="danger" />
+        <StatCard title="Siswa dlm Pantauan" value={siswaPantauan} icon={Eye} />
       </div>
 
       {/* Row 2: Grafik Berdampingan Modern */}
@@ -844,16 +832,16 @@ function WaliKelasDashboard({ role }) {
               {wkViolations.map((item, index) => {
                 const studentName = item.student_id?.name || 'Siswa Dihapus';
                 const initials = studentName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
-                let badgeColor = 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300';
-                if (item.category === 'Sedang') badgeColor = 'bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300';
-                if (item.category === 'Berat') badgeColor = 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300';
+                let dotColor = 'bg-slate-400';
+                if (item.rule_id?.category === 'Sedang' || item.category === 'Sedang') dotColor = 'bg-amber-500';
+                if (item.rule_id?.category === 'Berat' || item.category === 'Berat') dotColor = 'bg-red-600';
 
                 return (
                   <tr key={item._id || index} className="hover:bg-slate-50/80 dark:hover:bg-slate-700/40 transition-colors">
                     <td className="px-6 py-4 text-slate-500 dark:text-slate-400">{index + 1}</td>
                     <td className="px-6 py-4">
                       <div className="flex items-center">
-                        <span className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 font-bold text-xs mr-3">
+                        <span className="w-8 h-8 rounded-md bg-slate-100 dark:bg-slate-700 flex items-center justify-center text-slate-600 dark:text-slate-200 font-bold text-xs mr-3">
                           {initials}
                         </span>
                         <span className="font-medium text-slate-800 dark:text-slate-100">{item.student_id?.name || 'Siswa Dihapus'}</span>
@@ -861,7 +849,8 @@ function WaliKelasDashboard({ role }) {
                     </td>
                     <td className="px-6 py-4">{item.rule_id?.violation_name || '-'}</td>
                     <td className="px-6 py-4 text-center">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold ${badgeColor}`}>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
+                        <span className={`w-2 h-2 rounded-full ${dotColor}`} />
                         +{item.rule_id?.points || 0}
                       </span>
                     </td>

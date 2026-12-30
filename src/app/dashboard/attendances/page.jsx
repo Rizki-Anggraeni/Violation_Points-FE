@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, CheckCircle, CheckSquare, Info, Loader2, AlertCircle } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Calendar as CalendarIcon, ChevronLeft, ChevronRight, CheckCircle, CheckSquare, Info, Loader2, AlertCircle, Coffee } from 'lucide-react';
 import api from '../../../lib/axios';
+
+const isBreakSchedule = (schedule) => /istirahat/i.test(schedule?.subject || '');
 
 const STATUS_OPTIONS = [
   { key: 'Hadir', alias: 'H', color: 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800', active: 'bg-emerald-500 text-white border-emerald-500' },
@@ -27,6 +29,7 @@ export default function PresensiPage() {
   const [attendances, setAttendances] = useState({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const saveSectionRef = useRef(null);
 
   // Fetch Data Jadwal dan Siswa saat komponen dimuat
   useEffect(() => {
@@ -37,14 +40,14 @@ export default function PresensiPage() {
           api.get('/schedules'),
           api.get('/students')
         ]);
-        setSchedules(schRes.data);
+        const allSchedules = schRes.data || [];
+        setSchedules(allSchedules);
         setStudents(stuRes.data);
         
         const currentDayName = DAYS_OF_WEEK[new Date().getDay()];
-        const initialFilteredSchedules = schRes.data.filter(s => s.day === currentDayName);
-        if (initialFilteredSchedules.length > 0) {
-          setSelectedSchedule(initialFilteredSchedules[0]);
-        }
+        const initialFilteredSchedules = allSchedules.filter(s => s.day === currentDayName);
+        const firstLessonSchedule = initialFilteredSchedules.find(s => !isBreakSchedule(s)) || null;
+        setSelectedSchedule(firstLessonSchedule);
       } catch (error) {
         console.error('Gagal memuat data:', error);
       } finally {
@@ -78,7 +81,8 @@ export default function PresensiPage() {
     
     const dayName = DAYS_OF_WEEK[newDate.getDay()];
     const availableSchedules = schedules.filter(s => s.day === dayName);
-    setSelectedSchedule(availableSchedules.length > 0 ? availableSchedules[0] : null);
+    const firstLessonSchedule = availableSchedules.find(s => !isBreakSchedule(s)) || null;
+    setSelectedSchedule(firstLessonSchedule);
   };
 
   // Filter jadwal berdasarkan hari yang dipilih
@@ -101,6 +105,9 @@ export default function PresensiPage() {
       allHadir[student._id] = 'Hadir';
     });
     setAttendances(allHadir);
+    requestAnimationFrame(() => {
+      saveSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    });
   };
 
   const formatDate = (date) => {
@@ -109,7 +116,7 @@ export default function PresensiPage() {
 
   // Menyimpan data ke Backend
   const handleSaveAttendance = async () => {
-    if (!selectedSchedule) return;
+    if (!selectedSchedule || isBreakSchedule(selectedSchedule)) return;
     setIsSubmitting(true);
     
     try {
@@ -223,7 +230,36 @@ export default function PresensiPage() {
             ) : (
               <div className="space-y-3">
               {filteredSchedules.map((schedule) => {
-                const isActive = selectedSchedule?._id === schedule._id;
+                const isBreak = isBreakSchedule(schedule);
+                const isActive = !isBreak && selectedSchedule?._id === schedule._id;
+
+                if (isBreak) {
+                  return (
+                    <div
+                      key={schedule._id}
+                      title="Jam istirahat tidak memerlukan presensi"
+                      className="flex items-center justify-between p-4 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-900/40 cursor-not-allowed select-none opacity-80"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-lg bg-slate-200/70 dark:bg-slate-800 text-slate-500 dark:text-slate-400 flex items-center justify-center shrink-0">
+                          <Coffee className="w-4 h-4" />
+                        </div>
+                        <div className="flex flex-col">
+                          <span className="text-sm font-semibold text-slate-600 dark:text-slate-300">
+                            {schedule.subject}
+                          </span>
+                          <span className="text-xs font-medium text-slate-400 dark:text-slate-500 mt-0.5">
+                            {schedule.start_time} - {schedule.end_time}
+                          </span>
+                        </div>
+                      </div>
+                      <span className="px-2.5 py-1 text-[11px] font-semibold rounded-md bg-slate-200/80 dark:bg-slate-800 text-slate-500 dark:text-slate-400">
+                        Tanpa Presensi
+                      </span>
+                    </div>
+                  );
+                }
+
                 return (
                   <div 
                     key={schedule._id}
@@ -248,7 +284,7 @@ export default function PresensiPage() {
                       </span>
                     </div>
                   </div>
-                )
+                );
               })}
               </div>
             )}
@@ -342,7 +378,7 @@ export default function PresensiPage() {
           </div>
 
           {/* Footer Action */}
-          <div className="px-6 py-4 bg-slate-50/50 dark:bg-slate-800/80 border-t border-slate-100 dark:border-slate-700/60 flex justify-end">
+          <div ref={saveSectionRef} className="px-6 py-4 bg-slate-50/50 dark:bg-slate-800/80 border-t border-slate-100 dark:border-slate-700/60 flex justify-end">
             <button 
               onClick={handleSaveAttendance}
               disabled={isSubmitting}

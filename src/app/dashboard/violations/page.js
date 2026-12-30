@@ -1,7 +1,8 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { ShieldAlert, Plus, Search, Loader2, BookAlert, Calendar, User, FileText, X, CheckCircle, Edit, Trash2 } from 'lucide-react';
+import { ShieldAlert, Plus, Search, Loader2, BookAlert, Calendar, User, FileText, X, CheckCircle, Edit, Trash2, Download } from 'lucide-react';
 import api from '../../../lib/axios';
+import ReportExportModal from '../../../components/ReportExportModal';
 
 // Helper component for empty states in tables
 const EmptyState = ({ icon: Icon, message }) => (
@@ -46,6 +47,7 @@ export default function ViolationsLogPage() {
   const [editId, setEditId] = useState(null);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteId, setDeleteId] = useState(null);
+  const [isExportModalOpen, setIsExportModalOpen] = useState(false);
 
   // State untuk Live Search Dropdown Modal
   const [studentSearch, setStudentSearch] = useState('');
@@ -195,7 +197,7 @@ export default function ViolationsLogPage() {
     r.violation_name.toLowerCase().includes(ruleSearch.toLowerCase())
   );
 
-  const canAddViolation = ['admin', 'guru_bk'].includes(userRole);
+  const canAddViolation = ['admin', 'guru_bk', 'bk'].includes(userRole);
 
   if (isLoading) {
     return (
@@ -209,7 +211,7 @@ export default function ViolationsLogPage() {
     <div className="space-y-6 font-sans">
       {/* Toast Notifikasi Sukses */}
       {successMessage && (
-        <div className="fixed top-4 right-4 z-[100] bg-emerald-500 text-white px-4 py-3 rounded-xl shadow-lg flex items-center animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="fixed top-4 right-4 z-100 bg-emerald-500 text-white px-4 py-3 rounded-xl shadow-lg flex items-center animate-in fade-in slide-in-from-top-4 duration-300">
           <CheckCircle className="w-5 h-5 mr-3" />
           <span className="text-sm font-medium pr-2">{successMessage}</span>
           <button onClick={() => setSuccessMessage('')} className="ml-auto pl-2 border-l border-emerald-400/50 hover:text-emerald-200 transition-colors">
@@ -241,12 +243,21 @@ export default function ViolationsLogPage() {
             />
           </div>
           {canAddViolation && (
-            <button 
-              onClick={handleAddClick}
-              className="flex-shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2 transition-colors shadow-sm">
-              <Plus className="w-4 h-4" />
-              <span className="hidden sm:inline">Catat Pelanggaran</span>
-            </button>
+            <>
+              <button
+                onClick={() => setIsExportModalOpen(true)}
+                className="shrink-0 bg-[#1b2a41] hover:bg-[#142033] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <Download className="w-4 h-4" />
+                <span className="hidden sm:inline">Rekap Pelanggaran</span>
+              </button>
+              <button 
+                onClick={handleAddClick}
+                className="shrink-0 bg-[#0f5c4d] hover:bg-[#0b473b] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer">
+                <Plus className="w-4 h-4" />
+                <span className="hidden sm:inline">Catat Pelanggaran</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -298,8 +309,12 @@ export default function ViolationsLogPage() {
                       )}
                     </td>
                     <td className="px-5 py-4 text-center">
-                      <span className="inline-flex items-center justify-center bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 border border-transparent dark:border-red-900/50 font-bold px-2.5 py-1 rounded-full text-xs min-w-[3rem]">
-                        +{v.rule_id?.points || 0}
+                      <span className={`inline-flex items-center justify-center border border-[#E2E8F0] dark:border-slate-700 font-semibold px-2 py-0.5 rounded-md text-xs min-w-10 ${
+                        (v.rule_id?.points || 0) < 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-red-600 dark:text-red-400'
+                      }`}>
+                        {(v.rule_id?.points || 0) > 0 ? `+${v.rule_id.points}` : (v.rule_id?.points || 0)}
                       </span>
                     </td>
                     <td className="px-5 py-4 text-slate-500 dark:text-slate-400">
@@ -389,9 +404,13 @@ export default function ViolationsLogPage() {
                   <ul className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg shadow-lg">
                     {filteredRulesList.length > 0 ? filteredRulesList.map(r => (
                       <li key={r._id} className="px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-slate-600 cursor-pointer text-slate-800 dark:text-slate-100 text-sm border-b border-slate-50 dark:border-slate-600 last:border-0 flex justify-between items-center"
-                          onMouseDown={() => { setFormData({ ...formData, rule_id: r._id }); setRuleSearch(`${r.violation_name} (+${r.points} Poin)`); setIsRuleDropdownOpen(false); }}>
+                          onMouseDown={() => { setFormData({ ...formData, rule_id: r._id }); setRuleSearch(`${r.violation_name} (${r.points > 0 ? `+${r.points}` : r.points} Poin)`); setIsRuleDropdownOpen(false); }}>
                         <span className="line-clamp-2 pr-2">{r.violation_name}</span>
-                        <span className="text-red-600 dark:text-red-400 font-bold text-xs shrink-0 bg-red-50 dark:bg-red-950/40 px-2 py-0.5 rounded-md">+{r.points}</span>
+                        <span className={`font-semibold text-xs shrink-0 border border-[#E2E8F0] dark:border-slate-600 px-2 py-0.5 rounded-md ${
+                          r.points < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                        }`}>
+                          {r.points > 0 ? `+${r.points}` : r.points}
+                        </span>
                       </li>
                     )) : <li className="px-3 py-2 text-slate-500 dark:text-slate-400 text-sm">Aturan tidak ditemukan</li>}
                   </ul>
@@ -433,7 +452,7 @@ export default function ViolationsLogPage() {
 
       {/* Modal Konfirmasi Hapus */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 z-[60] flex items-center justify-center px-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-slate-950/70 z-60 flex items-center justify-center px-4 animate-in fade-in duration-200">
           <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-transparent dark:border-slate-700 w-full max-w-sm overflow-hidden text-center p-6 zoom-in-95 animate-in duration-200">
             <div className="w-16 h-16 bg-red-100 dark:bg-red-950/50 rounded-full flex items-center justify-center mx-auto mb-4">
               <Trash2 className="w-8 h-8 text-red-600 dark:text-red-400" />
@@ -451,6 +470,12 @@ export default function ViolationsLogPage() {
           </div>
         </div>
       )}
+      {/* Modal Export Rekap Pelanggaran (Khusus Guru BK & Admin) */}
+      <ReportExportModal
+        isOpen={isExportModalOpen}
+        mode="violation"
+        onClose={() => setIsExportModalOpen(false)}
+      />
     </div>
   );
 }

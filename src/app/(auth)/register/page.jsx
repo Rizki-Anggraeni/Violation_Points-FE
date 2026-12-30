@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import axios from 'axios';
 import Image from 'next/image';
 import Link from 'next/link';
-import { User, Lock, ArrowLeft, AlertCircle, PartyPopper, BookUser, PlusCircle, Trash2 } from 'lucide-react';
+import { User, Lock, ArrowLeft, AlertCircle, CheckCircle2, BookUser, PlusCircle, Trash2 } from 'lucide-react';
 import ThemeToggle from '../../../components/ThemeToggle';
 
 export default function RegisterPage() {
@@ -94,27 +94,33 @@ export default function RegisterPage() {
       </div>
 
       {/* --- Kolom Kiri: Ilustrasi Sekolah (Tersembunyi di Mobile) --- */}
-      <div className="hidden md:flex md:w-1/2 bg-blue-50/50 dark:bg-slate-900/60 items-center justify-center p-8 relative border-r border-transparent dark:border-slate-800">
-        <div className="absolute inset-0 opacity-20 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 2px 2px, #3b82f6 1px, transparent 0)', backgroundSize: '32px 32px' }}></div>
-        
-        <div className="w-full max-w-lg relative aspect-4/3">
+      <div className="hidden md:flex md:w-1/2 bg-slate-100 dark:bg-slate-900/70 flex-col items-center justify-center p-10 relative border-r border-slate-200 dark:border-slate-800">
+        <div className="w-full max-w-md relative aspect-4/3 mb-6">
           <Image
             src="/images/sekolah.png"
             alt="Ilustrasi Sekolah"
             fill
-            className="object-contain drop-shadow-xl"
+            className="object-contain"
             priority
           />
+        </div>
+        <div className="text-center max-w-sm">
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+            SMK Negeri Pringsurat
+          </p>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            Pendaftaran Akun Wali Murid untuk Pemantauan Siswa
+          </p>
         </div>
       </div>
 
       {/* --- Kolom Kanan: Form Register --- */}
-      <div className="w-full md:w-1/2 bg-white dark:bg-slate-900 flex flex-col justify-center px-8 sm:px-16 lg:px-24 py-12 shadow-2xl md:shadow-none z-10 overflow-y-auto transition-colors">
+      <div className="w-full md:w-1/2 bg-white dark:bg-slate-900 flex flex-col justify-center px-8 sm:px-16 lg:px-24 py-12 z-10 overflow-y-auto transition-colors">
         
         <div className="w-full max-w-md mx-auto">
           {/* Logo & Nama Aplikasi */}
-          <div className="flex items-center gap-3 mb-10">
-            <div className="relative w-10 h-10">
+          <div className="flex items-center gap-3 mb-8">
+            <div className="relative w-10 h-10 shrink-0">
               <Image 
                 src="/images/Logo-SMK.png" 
                 alt="Logo SMK" 
@@ -122,101 +128,106 @@ export default function RegisterPage() {
                 className="object-contain"
               />
             </div>
-            <span className="font-bold text-lg text-slate-800 dark:text-slate-100 tracking-tight">
-              Pencatatan Poin Pelanggaran SMK
-            </span>
+            <div>
+              <span className="font-bold text-base text-slate-800 dark:text-slate-100 block leading-tight">
+                SMKN Pringsurat
+              </span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">
+                Sistem Poin Pelanggaran Siswa
+              </span>
+            </div>
           </div>
 
           {/* Typography */}
-          <div className="mb-8">
-            <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-slate-100 mb-2 tracking-tight">
-              Buat Akun Baru
+          <div className="mb-6">
+            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 dark:text-slate-100 mb-1.5">
+              Daftar Akun Wali Murid
             </h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm md:text-base">
-              Lengkapi form di bawah ini untuk mendaftarkan akun Anda ke dalam sistem.
+            <p className="text-slate-500 dark:text-slate-400 text-sm">
+              Isi data di bawah ini untuk menghubungkan akun dengan NIS siswa.
             </p>
           </div>
 
           {/* Pesan Error */}
           {error && (
-            <div className="mb-6 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-sm rounded-xl p-3 flex items-center gap-3 animate-in fade-in duration-300">
-              <AlertCircle className="w-5 h-5 shrink-0" />
+            <div className="mb-5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800 text-red-700 dark:text-red-400 text-sm rounded-lg p-3 flex items-center gap-2.5">
+              <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{error}</span>
             </div>
           )}
 
           {/* Pesan Sukses */}
           {success && (
-            <div className="mb-6 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-600 dark:text-emerald-400 text-sm rounded-xl p-3 flex items-center gap-3 animate-in fade-in duration-300">
-              <PartyPopper className="w-5 h-5 shrink-0" />
+            <div className="mb-5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-400 text-sm rounded-lg p-3 flex items-center gap-2.5">
+              <CheckCircle2 className="w-4 h-4 shrink-0" />
               <span>{success}</span>
             </div>
           )}
 
           {/* Form */}
-          <form onSubmit={handleRegister} className="space-y-5">
+          <form onSubmit={handleRegister} className="space-y-4">
             
             {/* Input Username */}
             <div className="space-y-1.5">
-              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Username</label>
-              <div className="relative flex items-center group">
-                <div className="absolute left-4 text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors">
-                  <User className="w-5 h-5" />
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block">Username</label>
+              <div className="relative flex items-center">
+                <div className="absolute left-3.5 text-slate-400 dark:text-slate-500">
+                  <User className="w-4 h-4" />
                 </div>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  placeholder="Buat username Anda"
-                  className="w-full pl-12 pr-12 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm"
+                  placeholder="Buat username"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
                   required
                 />
               </div>
             </div>
 
             {/* Input Password & Konfirmasi (Bersebelahan) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Password</label>
-                <div className="relative flex items-center group">
-                  <div className="absolute left-4 text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors">
-                    <Lock className="w-5 h-5" />
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block">Password</label>
+                <div className="relative flex items-center">
+                  <div className="absolute left-3.5 text-slate-400 dark:text-slate-500">
+                    <Lock className="w-4 h-4" />
                   </div>
-                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="••••••••" className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm" required />
+                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Minimal 6 karakter" className="w-full pl-10 pr-3 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500" required />
                 </div>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">Konfirmasi</label>
-                <div className="relative flex items-center group">
-                  <div className="absolute left-4 text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors">
-                    <Lock className="w-5 h-5" />
+                <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block">Konfirmasi Password</label>
+                <div className="relative flex items-center">
+                  <div className="absolute left-3.5 text-slate-400 dark:text-slate-500">
+                    <Lock className="w-4 h-4" />
                   </div>
-                  <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="••••••••" className="w-full pl-11 pr-4 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm" required />
+                  <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} placeholder="Ulangi password" className="w-full pl-10 pr-3 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500" required />
                 </div>
               </div>
             </div>
 
             {/* Input NIS Murid (Dinamis) */}
-            <div className="space-y-3 pt-1">
-              <label className="text-sm font-semibold text-slate-700 dark:text-slate-300 ml-1">NIS Anak</label>
+            <div className="space-y-2.5 pt-1">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300 block">NIS Siswa</label>
               {nisList.map((nis, index) => (
-                <div key={index} className="relative flex items-center group">
-                  <div className="absolute left-4 text-slate-400 dark:text-slate-500 group-focus-within:text-blue-500 transition-colors">
-                    <BookUser className="w-5 h-5" />
+                <div key={index} className="relative flex items-center">
+                  <div className="absolute left-3.5 text-slate-400 dark:text-slate-500">
+                    <BookUser className="w-4 h-4" />
                   </div>
                   <input
                     type="text"
                     value={nis}
                     onChange={(e) => handleNisChange(index, e.target.value)}
                     placeholder={`NIS Anak ke-${index + 1}`}
-                    className="w-full pl-12 pr-12 py-3.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-all text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 shadow-sm"
+                    className="w-full pl-10 pr-10 py-2.5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600 transition-colors text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500"
                     required
                   />
                   {/* Tombol Hapus hanya muncul jika ada lebih dari 1 input */}
                   {nisList.length > 1 && (
-                    <button type="button" onClick={() => removeNisInput(index)} className="absolute right-4 text-slate-400 hover:text-red-500 transition-colors cursor-pointer">
-                      <Trash2 className="w-5 h-5" />
+                    <button type="button" onClick={() => removeNisInput(index)} className="absolute right-3 text-slate-400 hover:text-red-500 transition-colors cursor-pointer">
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -225,7 +236,7 @@ export default function RegisterPage() {
               <button
                 type="button"
                 onClick={addNisInput}
-                className="w-full py-2.5 px-4 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 font-semibold rounded-xl border-2 border-dashed border-blue-200 dark:border-blue-800 transition-all focus:outline-none flex justify-center items-center gap-2 text-sm cursor-pointer"
+                className="w-full py-2 px-4 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-blue-700 dark:text-blue-400 font-medium rounded-lg border border-dashed border-slate-300 dark:border-slate-600 transition-colors flex justify-center items-center gap-2 text-sm cursor-pointer"
               >
                 <PlusCircle className="w-4 h-4" />
                 Tambah NIS Anak
@@ -233,13 +244,13 @@ export default function RegisterPage() {
             </div>
 
             {/* Action Buttons */}
-            <div className="pt-6 space-y-4">
-              <button type="submit" disabled={isLoading || success} className="w-full py-3.5 px-6 bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-semibold rounded-full shadow-lg shadow-blue-500/30 transition-all focus:outline-none flex justify-center items-center disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer">
-                {isLoading ? 'Memproses...' : 'Daftar Sekarang'}
+            <div className="pt-4 space-y-3">
+              <button type="submit" disabled={isLoading || success} className="w-full py-2.5 px-5 bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold rounded-lg transition-colors flex justify-center items-center disabled:opacity-70 disabled:cursor-not-allowed cursor-pointer">
+                {isLoading ? 'Memproses...' : 'Daftar Akun'}
               </button>
               
-              <Link href="/login" className="w-full py-3.5 px-6 bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-[0.98] text-slate-700 dark:text-slate-200 font-semibold rounded-full transition-all focus:outline-none flex justify-center items-center gap-2">
-                <ArrowLeft className="w-4 h-4" /> Kembali ke Login
+              <Link href="/login" className="w-full py-2.5 px-5 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-sm font-semibold rounded-lg transition-colors flex justify-center items-center gap-2">
+                <ArrowLeft className="w-4 h-4" /> Kembali ke Halaman Masuk
               </Link>
             </div>
 

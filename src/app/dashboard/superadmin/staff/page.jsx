@@ -324,7 +324,7 @@ export default function SuperadminStaffPage() {
         </div>
         <button
           onClick={openCreateModal}
-          className="inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm cursor-pointer"
+          className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium text-white bg-[#0f5c4d] hover:bg-[#0b473b] rounded-md transition-colors cursor-pointer"
         >
           <UserPlus className="w-4 h-4 mr-2" />
           Tambah Staff
@@ -387,7 +387,7 @@ export default function SuperadminStaffPage() {
           />
         </div>
         <div className="flex flex-col sm:flex-row gap-3">
-          <div className="relative min-w-[170px]">
+          <div className="relative min-w-42.5">
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <select
               value={roleFilter}
@@ -400,7 +400,7 @@ export default function SuperadminStaffPage() {
               <option value="sekretaris">Sekretaris</option>
             </select>
           </div>
-          <div className="relative min-w-[160px]">
+          <div className="relative min-w-40">
             <Filter className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
             <select
               value={statusFilter}
@@ -469,7 +469,7 @@ export default function SuperadminStaffPage() {
                         )}
                       </td>
                       <td className="py-4 px-5">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${roleBadge.className}`}>
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-md text-xs font-medium bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-600">
                           {roleBadge.label}
                         </span>
                       </td>
@@ -487,13 +487,13 @@ export default function SuperadminStaffPage() {
                       </td>
                       <td className="py-4 px-5">
                         {isActive ? (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200">
+                            <span className="w-2 h-2 rounded-full bg-emerald-600" />
                             Aktif
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-600">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
+                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
+                            <span className="w-2 h-2 rounded-full bg-slate-400" />
                             Nonaktif
                           </span>
                         )}

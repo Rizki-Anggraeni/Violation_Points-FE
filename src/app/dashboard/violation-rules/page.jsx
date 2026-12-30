@@ -69,9 +69,11 @@ export default function ViolationRulesPage() {
 
   const fetchRules = async () => {
     try {
-      const response = await api.get('/violation-rules');
-      // Urutkan berdasarkan poin terendah ke tertinggi
-      const sortedData = response.data.sort((a, b) => a.points - b.points);
+      const response = await api.get('/violation-rules', { params: { type: 'violation' } });
+      // Hanya tampilkan aturan pelanggaran (poin >= 0), prestasi dipisah ke halaman Prestasi
+      const sortedData = (response.data || [])
+        .filter((rule) => Number(rule.points) >= 0)
+        .sort((a, b) => a.points - b.points);
       setRules(sortedData);
     } catch (error) {
       console.error('Error fetching violation rules:', error);
@@ -83,10 +85,12 @@ export default function ViolationRulesPage() {
 
   useEffect(() => {
     let ignore = false;
-    api.get('/violation-rules')
+    api.get('/violation-rules', { params: { type: 'violation' } })
       .then((response) => {
         if (!ignore) {
-          const sortedData = response.data.sort((a, b) => a.points - b.points);
+          const sortedData = (response.data || [])
+            .filter((rule) => Number(rule.points) >= 0)
+            .sort((a, b) => a.points - b.points);
           setRules(sortedData);
           setIsLoading(false);
         }
@@ -215,17 +219,17 @@ export default function ViolationRulesPage() {
     }
   };
 
-  // Styling Badge Kategori
-  const getCategoryBadge = (category) => {
+  // Warna Dot Indikator Kategori
+  const getCategoryDot = (category) => {
     switch (category) {
       case 'Ringan':
-        return 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800';
+        return 'bg-emerald-600';
       case 'Sedang':
-        return 'bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800';
+        return 'bg-amber-500';
       case 'Berat':
-        return 'bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800';
+        return 'bg-red-600';
       default:
-        return 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-600';
+        return 'bg-slate-400';
     }
   };
 
@@ -250,14 +254,12 @@ export default function ViolationRulesPage() {
       )}
 
       {/* Header & Aksi */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-6 rounded-2xl border border-slate-200 dark:border-slate-700 shadow-sm">
-        <div className="flex items-center gap-4">
-          <div className="w-12 h-12 bg-indigo-50 dark:bg-indigo-950/50 rounded-full flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
-            <Shield className="w-6 h-6" />
-          </div>
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-slate-800 p-5 rounded-md border border-[#E2E8F0] dark:border-slate-700">
+        <div className="flex items-center gap-3">
+          <Shield className="w-6 h-6 text-slate-500 dark:text-slate-400 shrink-0" />
           <div>
-            <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 tracking-tight">Aturan Pelanggaran</h1>
-            <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">Daftar jenis tata tertib, kategori tingkat pelanggaran, dan bobot poin.</p>
+            <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Aturan Pelanggaran</h1>
+            <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">Daftar jenis tata tertib, kategori tingkat pelanggaran, dan bobot poin.</p>
           </div>
         </div>
 
@@ -270,7 +272,7 @@ export default function ViolationRulesPage() {
               placeholder="Cari nama aturan..."
               value={searchQuery}
               onChange={handleSearch}
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all"
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-md text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-slate-400 transition-colors"
             />
           </div>
 
@@ -280,7 +282,7 @@ export default function ViolationRulesPage() {
             <select
               value={categoryFilter}
               onChange={handleCategoryFilter}
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition-all appearance-none cursor-pointer"
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-md text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-slate-400 transition-colors appearance-none cursor-pointer"
             >
               <option value="">Semua Kategori</option>
               <option value="Ringan">Ringan</option>
@@ -293,7 +295,7 @@ export default function ViolationRulesPage() {
           {canManage && (
             <button
               onClick={handleOpenAddModal}
-              className="w-full sm:w-auto bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-2 transition-colors shadow-sm cursor-pointer shrink-0"
+              className="w-full sm:w-auto bg-[#0f5c4d] hover:bg-[#0b473b] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
             >
               <Plus className="w-4 h-4" />
               Tambah Aturan
@@ -335,7 +337,8 @@ export default function ViolationRulesPage() {
                       {rule.violation_name}
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold border ${getCategoryBadge(rule.category)}`}>
+                      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-800 dark:text-slate-200">
+                        <span className={`w-2 h-2 rounded-full ${getCategoryDot(rule.category)}`} />
                         {rule.category}
                       </span>
                     </td>
@@ -502,7 +505,7 @@ export default function ViolationRulesPage() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 rounded-xl transition-colors shadow-sm disabled:opacity-60 flex items-center gap-2 cursor-pointer"
+                  className="px-5 py-2 text-sm font-medium text-white bg-[#0f5c4d] hover:bg-[#0b473b] rounded-md transition-colors disabled:opacity-60 flex items-center gap-2 cursor-pointer"
                 >
                   {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   {editId ? 'Simpan Perubahan' : 'Tambah Aturan'}

@@ -11,11 +11,9 @@ import {
   Phone, 
   Loader2, 
   X, 
-  Brain, 
   Info, 
   AlertCircle, 
-  MessageSquare, 
-  Sparkles 
+  MessageSquare
 } from 'lucide-react';
 import { getStudentRiskData } from '../../../lib/knn';
 
@@ -133,144 +131,134 @@ export default function StudentRiskPage() {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Header Utama Ramah Pengguna */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-900 to-slate-800 rounded-2xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 bg-indigo-500/30 border border-indigo-400/40 rounded-full text-indigo-200 text-xs font-semibold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-indigo-300" />
-              Sistem Deteksi Dini Bimbingan Konseling (BK)
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
-              Peta Kerawanan Siswa Terhadap Pelanggaran
+      {/* Header Utama */}
+      <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg p-5 sm:p-6 transition-colors">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div className="space-y-1">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+              Pemetaan Kerawanan Siswa (KNN)
             </h1>
-            <p className="text-slate-200 text-sm sm:text-base max-w-2xl leading-relaxed">
-              Membantu Guru BK dan Wali Kelas mendeteksi siswa yang berisiko mengulangi pelanggaran berikutnya dengan memadukan data <b>poin pelanggaran</b>, <b>ketidakhadiran tanpa keterangan (alpa)</b>, dan <b>keterlambatan</b>.
+            <p className="text-slate-500 dark:text-slate-400 text-sm max-w-2xl">
+              Klasifikasi risiko pengulangan pelanggaran berdasarkan data poin pelanggaran, ketidakhadiran tanpa keterangan (alpa), dan keterlambatan siswa.
             </p>
           </div>
 
-          {/* Pengaturan Sensitivitas Ramah Pengguna */}
-          <div className="bg-white/10 backdrop-blur-md px-4 py-3 rounded-xl border border-white/20 text-left sm:text-right shrink-0">
-            <span className="text-xs text-slate-300 block font-medium">Tingkat Ketelitian Analisis</span>
-            <div className="flex items-center gap-2 mt-1">
-              <select
-                value={kValue}
-                onChange={(e) => {
-                  setIsLoading(true);
-                  setKValue(Number(e.target.value));
-                }}
-                className="bg-indigo-600/80 hover:bg-indigo-600 text-white font-bold text-xs rounded-lg px-3 py-1.5 border border-indigo-300/40 outline-none cursor-pointer transition-colors"
-              >
-                <option value={3}>Sensitivitas Cepat (3 Sampel)</option>
-                <option value={5}>Sensitivitas Standar (5 Sampel)</option>
-                <option value={7}>Sensitivitas Teliti (7 Sampel)</option>
-              </select>
-            </div>
+          {/* Pengaturan Nilai K */}
+          <div className="shrink-0">
+            <label className="text-xs text-slate-500 dark:text-slate-400 block font-medium mb-1">
+              Jumlah Tetangga Terdekat (K)
+            </label>
+            <select
+              value={kValue}
+              onChange={(e) => {
+                setIsLoading(true);
+                setKValue(Number(e.target.value));
+              }}
+              className="bg-slate-50 dark:bg-slate-700 hover:bg-slate-100 dark:hover:bg-slate-600 text-slate-800 dark:text-slate-100 font-medium text-xs rounded-lg px-3 py-2 border border-slate-300 dark:border-slate-600 outline-none cursor-pointer transition-colors"
+            >
+              <option value={3}>K = 3 (Cepat)</option>
+              <option value={5}>K = 5 (Standar)</option>
+              <option value={7}>K = 7 (Teliti)</option>
+            </select>
           </div>
         </div>
       </div>
 
-      {/* Panduan Singkat untuk Orang Awam */}
+      {/* Panduan Singkat */}
       {showGuideBanner && (
-        <div className="bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/60 p-4 rounded-xl flex items-start justify-between gap-3 animate-in fade-in duration-300">
+        <div className="bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-4 rounded-lg flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <Info className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
-            <div className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
-              <span className="font-bold block text-sm mb-0.5">Panduan Cara Membaca Status:</span>
-              <ul className="list-disc list-inside space-y-0.5 text-blue-800 dark:text-blue-300">
-                <li><b className="text-rose-700 dark:text-rose-400">RAWAN (Merah):</b> Siswa yang sangat berisiko mengulangi pelanggaran berat. Perlu segera dipanggil orang tuanya dan diberikan konseling.</li>
-                <li><b className="text-amber-700 dark:text-amber-400">WASPADA (Kuning):</b> Siswa yang mulai sering melanggar atau bolos. Perlu perhatian wali kelas dan teguran preventif.</li>
-                <li><b className="text-emerald-700 dark:text-emerald-400">AMAN (Hijau):</b> Siswa tertib dan memiliki disiplin yang baik.</li>
+            <Info className="w-4 h-4 text-blue-700 dark:text-blue-400 shrink-0 mt-0.5" />
+            <div className="text-xs text-slate-700 dark:text-slate-300 leading-relaxed">
+              <span className="font-semibold block text-sm text-slate-800 dark:text-slate-100 mb-0.5">Keterangan Kategori Status:</span>
+              <ul className="list-disc list-inside space-y-0.5">
+                <li><b className="text-rose-700 dark:text-rose-400">Rawan:</b> Berisiko tinggi mengulangi pelanggaran, perlu konseling BK dan komunikasi dengan orang tua.</li>
+                <li><b className="text-amber-700 dark:text-amber-400">Waspada:</b> Mulai menunjukkan peningkatan pelanggaran atau ketidakhadiran, perlu pemantauan wali kelas.</li>
+                <li><b className="text-emerald-700 dark:text-emerald-400">Aman:</b> Catatan kedisiplinan dalam batas tertib.</li>
               </ul>
             </div>
           </div>
           <button 
             onClick={() => setShowGuideBanner(false)}
-            className="text-blue-400 hover:text-blue-600 dark:hover:text-blue-200 p-1 cursor-pointer"
-            title="Tutup panduan"
+            className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer"
+            title="Tutup keterangan"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Ringkasan Status 3 Kotak Warna */}
+      {/* Ringkasan Status 3 Kotak */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {/* RAWAN */}
         <div 
           onClick={() => setStatusFilter(statusFilter === 'Rawan' ? 'Semua' : 'Rawan')}
-          className={`p-5 rounded-2xl border transition-all cursor-pointer shadow-sm relative overflow-hidden ${
+          className={`p-4 rounded-sm border transition-colors cursor-pointer ${
             statusFilter === 'Rawan' 
-              ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-400 dark:border-rose-600 ring-2 ring-rose-300 dark:ring-rose-800' 
-              : 'bg-white dark:bg-slate-800 border-rose-200 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-700 hover:shadow-md'
+              ? 'bg-slate-50 dark:bg-slate-800/80 border-slate-400 dark:border-slate-500' 
+              : 'bg-white dark:bg-slate-800 border-[#E2E8F0] dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2.5 bg-rose-100 dark:bg-rose-950/60 text-rose-700 dark:text-rose-400 rounded-xl">
-                <ShieldAlert className="w-6 h-6" />
-              </div>
+              <ShieldAlert className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0" />
               <div>
-                <span className="text-xs font-bold text-rose-700 dark:text-rose-400 uppercase tracking-wider block">Kategori Rawan</span>
-                <span className="text-xs text-rose-600 dark:text-rose-300">Perlu Penanganan Cepat</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">Kategori Rawan</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Perlu Penanganan Cepat</span>
               </div>
             </div>
-            <span className="text-3xl font-extrabold text-slate-800 dark:text-slate-100">{stats.total_rawan || 0}</span>
+            <span className="text-2xl font-bold text-red-600 dark:text-red-400">{stats.total_rawan || 0}</span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 pt-3 border-t border-rose-100 dark:border-slate-700">
-            {stats.percentage_rawan || 0}% siswa membutuhkan tindakan intervensi Guru BK segera.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 pt-2.5 border-t border-[#E2E8F0] dark:border-slate-700">
+            {stats.percentage_rawan || 0}% siswa memerlukan tindak lanjut Guru BK.
           </p>
         </div>
 
         {/* WASPADA */}
         <div 
           onClick={() => setStatusFilter(statusFilter === 'Waspada' ? 'Semua' : 'Waspada')}
-          className={`p-5 rounded-2xl border transition-all cursor-pointer shadow-sm relative overflow-hidden ${
+          className={`p-4 rounded-sm border transition-colors cursor-pointer ${
             statusFilter === 'Waspada' 
-              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-400 dark:border-amber-600 ring-2 ring-amber-300 dark:ring-amber-800' 
-              : 'bg-white dark:bg-slate-800 border-amber-200 dark:border-slate-700 hover:border-amber-300 dark:hover:border-amber-700 hover:shadow-md'
+              ? 'bg-slate-50 dark:bg-slate-800/80 border-slate-400 dark:border-slate-500' 
+              : 'bg-white dark:bg-slate-800 border-[#E2E8F0] dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2.5 bg-amber-100 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 rounded-xl">
-                <AlertTriangle className="w-6 h-6" />
-              </div>
+              <AlertTriangle className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0" />
               <div>
-                <span className="text-xs font-bold text-amber-700 dark:text-amber-400 uppercase tracking-wider block">Kategori Waspada</span>
-                <span className="text-xs text-amber-600 dark:text-amber-300">Perlu Pemantauan</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">Kategori Waspada</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Perlu Pemantauan</span>
               </div>
             </div>
-            <span className="text-3xl font-extrabold text-slate-800 dark:text-slate-100">{stats.total_waspada || 0}</span>
+            <span className="text-2xl font-bold text-slate-800 dark:text-slate-100">{stats.total_waspada || 0}</span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 pt-3 border-t border-amber-100 dark:border-slate-700">
-            {stats.percentage_waspada || 0}% siswa mulai menunjukkan tren indisipliner.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 pt-2.5 border-t border-[#E2E8F0] dark:border-slate-700">
+            {stats.percentage_waspada || 0}% siswa mulai menunjukkan tren pelanggaran.
           </p>
         </div>
 
         {/* AMAN */}
         <div 
           onClick={() => setStatusFilter(statusFilter === 'Aman' ? 'Semua' : 'Aman')}
-          className={`p-5 rounded-2xl border transition-all cursor-pointer shadow-sm relative overflow-hidden ${
+          className={`p-4 rounded-sm border transition-colors cursor-pointer ${
             statusFilter === 'Aman' 
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-400 dark:border-emerald-600 ring-2 ring-emerald-300 dark:ring-emerald-800' 
-              : 'bg-white dark:bg-slate-800 border-emerald-200 dark:border-slate-700 hover:border-emerald-300 dark:hover:border-emerald-700 hover:shadow-md'
+              ? 'bg-slate-50 dark:bg-slate-800/80 border-slate-400 dark:border-slate-500' 
+              : 'bg-white dark:bg-slate-800 border-[#E2E8F0] dark:border-slate-700 hover:border-slate-300 dark:hover:border-slate-600'
           }`}
         >
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
-              <div className="p-2.5 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400 rounded-xl">
-                <CheckCircle className="w-6 h-6" />
-              </div>
+              <CheckCircle className="w-5 h-5 text-slate-400 dark:text-slate-500 shrink-0" />
               <div>
-                <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block">Kategori Aman</span>
-                <span className="text-xs text-emerald-600 dark:text-emerald-300">Disiplin Terjaga</span>
+                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200 block">Kategori Aman</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Disiplin Terjaga</span>
               </div>
             </div>
-            <span className="text-3xl font-extrabold text-slate-800 dark:text-slate-100">{stats.total_aman || 0}</span>
+            <span className="text-2xl font-bold text-slate-800 dark:text-slate-100">{stats.total_aman || 0}</span>
           </div>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 pt-3 border-t border-emerald-100 dark:border-slate-700">
-            {stats.percentage_aman || 0}% siswa memiliki catatan perilaku yang baik.
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-3 pt-2.5 border-t border-[#E2E8F0] dark:border-slate-700">
+            {stats.percentage_aman || 0}% siswa memiliki catatan kedisiplinan baik.
           </p>
         </div>
       </div>
@@ -377,10 +365,9 @@ export default function StudentRiskPage() {
 
                       {/* Poin Pelanggaran */}
                       <td className="px-4 py-4 text-center whitespace-nowrap">
-                        <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
-                          item.metrics.points >= 50 ? 'bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300' :
-                          item.metrics.points >= 20 ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300' :
-                          'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                        <span className={`text-xs font-semibold ${
+                          item.metrics.points >= 50 ? 'text-red-600 dark:text-red-400' :
+                          'text-slate-700 dark:text-slate-200'
                         }`}>
                           {item.metrics.points} Poin
                         </span>
@@ -389,7 +376,7 @@ export default function StudentRiskPage() {
                       {/* Alpa */}
                       <td className="px-4 py-4 text-center">
                         {item.metrics.alpa > 0 ? (
-                          <span className="font-bold text-rose-600 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 px-2 py-0.5 rounded text-xs">
+                          <span className="font-semibold text-red-600 dark:text-red-400 text-xs">
                             {item.metrics.alpa} hari
                           </span>
                         ) : (
@@ -400,7 +387,7 @@ export default function StudentRiskPage() {
                       {/* Terlambat */}
                       <td className="px-4 py-4 text-center">
                         {item.metrics.late > 0 ? (
-                          <span className="font-bold text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 px-2 py-0.5 rounded text-xs">
+                          <span className="font-medium text-slate-700 dark:text-slate-200 text-xs">
                             {item.metrics.late} kali
                           </span>
                         ) : (
@@ -410,20 +397,20 @@ export default function StudentRiskPage() {
 
                       {/* Tingkat Risiko */}
                       <td className="px-6 py-4">
-                        <div className="space-y-1.5 min-w-[150px]">
+                        <div className="space-y-1.5 min-w-3.75">
                           <div className="flex items-center justify-between">
-                            <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${badge.badge}`}>
+                            <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100">
                               <span className={`w-2 h-2 rounded-full ${badge.dot}`} />
                               {badge.title}
                             </span>
-                            <span className="text-[11px] font-semibold text-slate-400">
+                            <span className="text-[11px] font-medium text-slate-400">
                               {item.classification?.confidence} yakin
                             </span>
                           </div>
                           {/* Visual Risk Bar */}
-                          <div className="w-full bg-slate-100 dark:bg-slate-700 h-2 rounded-full overflow-hidden">
+                          <div className="w-full bg-slate-100 dark:bg-slate-700 h-1.5 rounded-sm overflow-hidden">
                             <div 
-                              className={`h-full rounded-full transition-all ${badge.barColor}`} 
+                              className={`h-full transition-all ${badge.barColor}`} 
                               style={{ width: `${badge.percent}%` }}
                             />
                           </div>
@@ -479,20 +466,15 @@ export default function StudentRiskPage() {
         )}
       </div>
 
-      {/* Modal Penjelasan Kasus Ramah Orang Awam */}
+      {/* Modal Penjelasan Kasus */}
       {isDetailModalOpen && selectedStudentDetail && (
-        <div className="fixed inset-0 bg-slate-900/60 dark:bg-black/75 z-50 flex items-center justify-center p-4 backdrop-blur-sm animate-in fade-in duration-200">
-          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto zoom-in-95 animate-in duration-200">
+        <div className="fixed inset-0 bg-slate-900/50 dark:bg-black/70 z-50 flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xl w-full max-w-xl max-h-[90vh] overflow-y-auto">
             {/* Modal Header */}
-            <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-700 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-800 z-10">
-              <div className="flex items-center gap-2.5">
-                <div className="p-2 bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 dark:text-indigo-400 rounded-xl">
-                  <Brain className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Penjelasan Kerawanan Siswa</h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Hasil analisis kecerdasan buatan berbasis data sekolah</p>
-                </div>
+            <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex items-center justify-between sticky top-0 bg-white dark:bg-slate-800 z-10">
+              <div>
+                <h3 className="font-bold text-slate-800 dark:text-slate-100 text-base">Detail Kerawanan Siswa</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Ringkasan perhitungan metode KNN berdasarkan data poin dan presensi</p>
               </div>
               <button
                 onClick={() => setIsDetailModalOpen(false)}
@@ -513,7 +495,8 @@ export default function StudentRiskPage() {
                   </p>
                 </div>
                 <div>
-                  <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-bold border ${getStatusBadge(selectedStudentDetail.classification.label).badge}`}>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold border border-[#E2E8F0] dark:border-slate-600 bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100">
+                    <span className={`w-2 h-2 rounded-full ${getStatusBadge(selectedStudentDetail.classification.label).dot}`} />
                     Status: {selectedStudentDetail.classification.label}
                   </span>
                 </div>
@@ -562,12 +545,12 @@ export default function StudentRiskPage() {
               </div>
 
               {/* Rencana Tindakan untuk Guru BK */}
-              <div className="bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 p-4 rounded-xl">
-                <h5 className="text-xs font-bold text-indigo-900 dark:text-indigo-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
-                  <MessageSquare className="w-4 h-4 text-indigo-700 dark:text-indigo-400" />
-                  Rencana Tindakan Guru BK (Solusi)
+              <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 p-4 rounded-lg">
+                <h5 className="text-xs font-bold text-blue-900 dark:text-blue-300 uppercase tracking-wider mb-1 flex items-center gap-1.5">
+                  <MessageSquare className="w-4 h-4 text-blue-700 dark:text-blue-400" />
+                  Rencana Tindakan Guru BK
                 </h5>
-                <p className="text-xs text-indigo-900 dark:text-indigo-200 leading-relaxed">
+                <p className="text-xs text-blue-900 dark:text-blue-200 leading-relaxed">
                   {selectedStudentDetail.classification.recommendation}
                 </p>
               </div>
