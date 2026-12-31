@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import Link from 'next/link';
 import {
   Award,
   Search,
@@ -12,14 +13,18 @@ import {
   X,
   CheckCircle,
   AlertCircle,
-  Loader2
+  Loader2,
+  Filter
 } from 'lucide-react';
 import api from '../../../lib/axios';
+
+const ACHIEVEMENT_CATEGORIES = ['Akademik', 'Organisasi', 'Lomba', 'Lainnya'];
 
 export default function AchievementsPage() {
   const [achievements, setAchievements] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
+  const [categoryFilter, setCategoryFilter] = useState('');
   const [currentUser] = useState(() => {
     if (typeof window !== 'undefined') {
       const token = localStorage.getItem('token');
@@ -44,8 +49,9 @@ export default function AchievementsPage() {
   const [editId, setEditId] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formData, setFormData] = useState({
-    violation_name: '',
-    points: 5
+    achievement_name: '',
+    points_reduction: 5,
+    category: 'Akademik'
   });
 
   // Modal Hapus
@@ -63,16 +69,11 @@ export default function AchievementsPage() {
     }, 3500);
   };
 
-  const normalizeAchievements = (rawList) => {
-    return (rawList || [])
-      .filter((item) => Number(item.points) < 0)
-      .sort((a, b) => Math.abs(a.points) - Math.abs(b.points));
-  };
-
   const fetchAchievements = async () => {
     try {
-      const response = await api.get('/violation-rules', { params: { type: 'achievement' } });
-      setAchievements(normalizeAchievements(response.data));
+      const response = await api.get('/achievements');
+      const sorted = (response.data || []).sort((a, b) => a.points_reduction - b.points_reduction);
+      setAchievements(sorted);
     } catch (error) {
       console.error('Error fetching achievements:', error);
       showToast('error', 'Gagal memuat daftar prestasi.');
@@ -83,10 +84,11 @@ export default function AchievementsPage() {
 
   useEffect(() => {
     let ignore = false;
-    api.get('/violation-rules', { params: { type: 'achievement' } })
+    api.get('/achievements')
       .then((response) => {
         if (!ignore) {
-          setAchievements(normalizeAchievements(response.data));
+          const sorted = (response.data || []).sort((a, b) => a.points_reduction - b.points_reduction);
+          setAchievements(sorted);
           setIsLoading(false);
         }
       })
@@ -109,9 +111,18 @@ export default function AchievementsPage() {
     setCurrentPage(1);
   };
 
-  const filteredItems = achievements.filter((item) =>
-    item.violation_name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const handleCategoryFilter = (e) => {
+    setCategoryFilter(e.target.value);
+    setCurrentPage(1);
+  };
+
+  const filteredItems = achievements.filter((item) => {
+    const matchSearch =
+      (item.achievement_name || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (item.category || '').toLowerCase().includes(searchQuery.toLowerCase());
+    const matchCategory = categoryFilter ? item.category === categoryFilter : true;
+    return matchSearch && matchCategory;
+  });
 
   const totalPages = Math.ceil(filteredItems.length / itemsPerPage) || 1;
   const indexOfLastItem = currentPage * itemsPerPage;
@@ -121,8 +132,9 @@ export default function AchievementsPage() {
   const handleOpenAddModal = () => {
     setEditId(null);
     setFormData({
-      violation_name: '',
-      points: 5
+      achievement_name: '',
+      points_reduction: 5,
+      category: 'Akademik'
     });
     setIsModalOpen(true);
   };
@@ -130,20 +142,21 @@ export default function AchievementsPage() {
   const handleOpenEditModal = (item) => {
     setEditId(item._id);
     setFormData({
-      violation_name: item.violation_name,
-      points: Math.abs(Number(item.points))
+      achievement_name: item.achievement_name,
+      points_reduction: Math.abs(Number(item.points_reduction)),
+      category: item.category || 'Lainnya'
     });
     setIsModalOpen(true);
   };
 
   const handleSubmitForm = async (e) => {
     e.preventDefault();
-    if (!formData.violation_name.trim()) {
+    if (!formData.achievement_name.trim()) {
       showToast('error', 'Nama prestasi wajib diisi.');
       return;
     }
 
-    const reductionValue = Math.abs(Number(formData.points));
+    const reductionValue = Math.abs(Number(formData.points_reduction));
     if (!reductionValue || reductionValue < 1) {
       showToast('error', 'Pengurangan poin minimal 1.');
       return;
@@ -152,16 +165,16 @@ export default function AchievementsPage() {
     try {
       setIsSubmitting(true);
       const payload = {
-        violation_name: formData.violation_name.trim(),
-        points: -reductionValue,
-        category: 'Prestasi'
+        achievement_name: formData.achievement_name.trim(),
+        points_reduction: reductionValue,
+        category: formData.category
       };
 
       if (editId) {
-        await api.put(`/violation-rules/${editId}`, payload);
+        await api.put(`/achievements/${editId}`, payload);
         showToast('success', 'Data prestasi berhasil diperbarui.');
       } else {
-        await api.post('/violation-rules', payload);
+        await api.post('/achievements', payload);
         showToast('success', 'Data prestasi baru berhasil ditambahkan.');
       }
 
@@ -187,7 +200,7 @@ export default function AchievementsPage() {
 
     try {
       setIsDeleting(true);
-      await api.delete(`/violation-rules/${selectedItem._id}`);
+      await api.delete(`/achievements/${selectedItem._id}`);
       showToast('success', 'Data prestasi berhasil dihapus.');
       setIsDeleteModalOpen(false);
       setSelectedItem(null);
@@ -198,6 +211,19 @@ export default function AchievementsPage() {
       showToast('error', msg);
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const getCategoryDot = (category) => {
+    switch (category) {
+      case 'Akademik':
+        return 'bg-blue-600';
+      case 'Organisasi':
+        return 'bg-amber-500';
+      case 'Lomba':
+        return 'bg-emerald-600';
+      default:
+        return 'bg-slate-400';
     }
   };
 
@@ -228,14 +254,14 @@ export default function AchievementsPage() {
           <div>
             <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100">Prestasi &amp; Pengurangan Poin</h1>
             <p className="text-slate-500 dark:text-slate-400 text-sm mt-0.5">
-              Daftar prestasi akademik maupun non-akademik yang mengurangi total poin pelanggaran siswa.
+              Daftar prestasi akademik, organisasi, dan lomba yang mengurangi poin pelanggaran siswa.
             </p>
           </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center gap-3">
           {/* Input Pencarian */}
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-56">
             <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
             <input
               type="text"
@@ -246,15 +272,39 @@ export default function AchievementsPage() {
             />
           </div>
 
-          {/* Tombol Tambah Prestasi */}
-          {canManage && (
-            <button
-              onClick={handleOpenAddModal}
-              className="w-full sm:w-auto bg-[#0f5c4d] hover:bg-[#0b473b] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+          {/* Filter Kategori */}
+          <div className="relative w-full sm:w-40">
+            <Filter className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 dark:text-slate-500" />
+            <select
+              value={categoryFilter}
+              onChange={handleCategoryFilter}
+              className="w-full pl-9 pr-4 py-2 bg-slate-50 dark:bg-slate-900 border border-[#E2E8F0] dark:border-slate-700 rounded-md text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:border-slate-400 transition-colors appearance-none cursor-pointer"
             >
-              <Plus className="w-4 h-4" />
-              Tambah Prestasi
-            </button>
+              <option value="">Semua Kategori</option>
+              {ACHIEVEMENT_CATEGORIES.map((cat) => (
+                <option key={cat} value={cat}>{cat}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Tombol Catat Prestasi Siswa & Tambah Master Prestasi */}
+          {canManage && (
+            <>
+              <Link
+                href="/dashboard/violations?action=add-achievement"
+                className="w-full sm:w-auto bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-600 px-3.5 py-2 rounded-md text-sm font-medium flex items-center justify-center gap-2 transition-colors shrink-0"
+              >
+                <Award className="w-4 h-4 text-[#0f5c4d] dark:text-teal-400" />
+                Catat Prestasi Siswa
+              </Link>
+              <button
+                onClick={handleOpenAddModal}
+                className="w-full sm:w-auto bg-[#0f5c4d] hover:bg-[#0b473b] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                Tambah Jenis Prestasi
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -267,7 +317,7 @@ export default function AchievementsPage() {
               <tr className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider border-b border-[#E2E8F0] dark:border-slate-700">
                 <th className="px-6 py-3.5 font-semibold w-16 text-center">No</th>
                 <th className="px-6 py-3.5 font-semibold">Nama Prestasi / Penghargaan</th>
-                <th className="px-6 py-3.5 font-semibold w-36">Jenis</th>
+                <th className="px-6 py-3.5 font-semibold w-36">Kategori</th>
                 <th className="px-6 py-3.5 font-semibold text-center w-36">Pengurangan Poin</th>
                 {canManage && <th className="px-6 py-3.5 font-semibold text-center w-28">Aksi</th>}
               </tr>
@@ -289,17 +339,17 @@ export default function AchievementsPage() {
                       {indexOfFirstItem + index + 1}
                     </td>
                     <td className="px-6 py-3.5 font-medium text-slate-800 dark:text-slate-100">
-                      {item.violation_name}
+                      {item.achievement_name}
                     </td>
                     <td className="px-6 py-3.5">
                       <span className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-200">
-                        <span className="w-2 h-2 rounded-full bg-emerald-600" />
-                        Prestasi
+                        <span className={`w-2 h-2 rounded-full ${getCategoryDot(item.category)}`} />
+                        {item.category || 'Lainnya'}
                       </span>
                     </td>
                     <td className="px-6 py-3.5 text-center">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md border border-[#E2E8F0] dark:border-slate-700 text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                        {item.points} Poin
+                        -{Math.abs(item.points_reduction)} Poin
                       </span>
                     </td>
                     {canManage && (
@@ -395,11 +445,26 @@ export default function AchievementsPage() {
                 <textarea
                   rows="3"
                   required
-                  value={formData.violation_name}
-                  onChange={(e) => setFormData({ ...formData, violation_name: e.target.value })}
+                  value={formData.achievement_name}
+                  onChange={(e) => setFormData({ ...formData, achievement_name: e.target.value })}
                   placeholder="Contoh: Juara 1 LKS Tingkat Provinsi"
                   className="w-full px-3.5 py-2 text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-700 placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-md focus:border-slate-500 outline-none resize-none"
                 />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">
+                  Kategori Prestasi <span className="text-red-500">*</span>
+                </label>
+                <select
+                  value={formData.category}
+                  onChange={(e) => setFormData({ ...formData, category: e.target.value })}
+                  className="w-full px-3.5 py-2 text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-700 border border-slate-300 dark:border-slate-600 rounded-md focus:border-slate-500 outline-none cursor-pointer"
+                >
+                  {ACHIEVEMENT_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -411,13 +476,13 @@ export default function AchievementsPage() {
                   required
                   min="1"
                   max="100"
-                  value={formData.points}
-                  onChange={(e) => setFormData({ ...formData, points: e.target.value })}
+                  value={formData.points_reduction}
+                  onChange={(e) => setFormData({ ...formData, points_reduction: e.target.value })}
                   placeholder="Misal: 5, 10, 25"
                   className="w-full px-3.5 py-2 text-sm text-slate-800 dark:text-slate-100 bg-white dark:bg-slate-700 placeholder-slate-400 border border-slate-300 dark:border-slate-600 rounded-md focus:border-slate-500 outline-none"
                 />
                 <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
-                  Masukkan angka positif (misal 10). Sistem otomatis menyimpan sebagai pengurangan (-10 poin).
+                  Nilai poin yang dikurangkan dari total poin pelanggaran siswa.
                 </p>
               </div>
 
@@ -453,7 +518,7 @@ export default function AchievementsPage() {
               Apakah Anda yakin ingin menghapus prestasi berikut:
             </p>
             <div className="bg-slate-50 dark:bg-slate-900/60 p-3 rounded-md border border-[#E2E8F0] dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 font-medium mb-5">
-              &ldquo;{selectedItem.violation_name}&rdquo; ({selectedItem.points} Poin)
+              &ldquo;{selectedItem.achievement_name}&rdquo; (-{Math.abs(selectedItem.points_reduction)} Poin)
             </div>
             <div className="flex justify-center gap-3">
               <button

@@ -1,6 +1,6 @@
 'use client';
 import { useState, useEffect, useCallback } from 'react';
-import { ShieldAlert, Plus, Search, Loader2, BookAlert, Calendar, User, FileText, X, CheckCircle, Edit, Trash2, Download } from 'lucide-react';
+import { ShieldAlert, Plus, Search, Loader2, BookAlert, Calendar, User, FileText, X, CheckCircle, Edit, Trash2, Download, Award } from 'lucide-react';
 import api from '../../../lib/axios';
 import ReportExportModal from '../../../components/ReportExportModal';
 
@@ -16,16 +16,25 @@ export default function ViolationsLogPage() {
   const [violations, setViolations] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [isModalOpen, setIsModalOpen] = useState(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      return params.get('action') === 'add';
+      return params.get('action') === 'add' || params.get('action') === 'add-achievement';
     }
     return false;
   });
   const [students, setStudents] = useState([]);
   const [rulesList, setRulesList] = useState([]);
-  const [formData, setFormData] = useState({ student_id: '', rule_id: '', date: new Date().toISOString().split('T')[0], description: '' });
+  const [achievementsList, setAchievementsList] = useState([]);
+  const [entryType, setEntryType] = useState(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('action') === 'add-achievement' ? 'achievement' : 'violation';
+    }
+    return 'violation';
+  });
+  const [formData, setFormData] = useState({ student_id: '', rule_id: '', achievement_id: '', date: new Date().toISOString().split('T')[0], description: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [userRole] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -60,10 +69,21 @@ export default function ViolationsLogPage() {
     setTimeout(() => setSuccessMessage(''), 3000);
   };
 
-  // Handler untuk membuka modal tambah dideklarasikan sebelum digunakan
+  // Handler untuk membuka modal tambah pelanggaran
   const handleAddClick = useCallback(() => {
     setEditId(null);
-    setFormData({ student_id: '', rule_id: '', date: new Date().toISOString().split('T')[0], description: '' });
+    setEntryType('violation');
+    setFormData({ student_id: '', rule_id: '', achievement_id: '', date: new Date().toISOString().split('T')[0], description: '' });
+    setStudentSearch('');
+    setRuleSearch('');
+    setIsModalOpen(true);
+  }, []);
+
+  // Handler untuk membuka modal tambah catatan prestasi
+  const handleAddAchievementClick = useCallback(() => {
+    setEditId(null);
+    setEntryType('achievement');
+    setFormData({ student_id: '', rule_id: '', achievement_id: '', date: new Date().toISOString().split('T')[0], description: '' });
     setStudentSearch('');
     setRuleSearch('');
     setIsModalOpen(true);
@@ -86,26 +106,28 @@ export default function ViolationsLogPage() {
 
     fetchViolations();
 
-    // Bersihkan parameter dari URL jika ada action=add
+    // Bersihkan parameter dari URL jika ada action=add atau action=add-achievement
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('action') === 'add') {
+      if (params.get('action') === 'add' || params.get('action') === 'add-achievement') {
         window.history.replaceState(null, '', window.location.pathname);
       }
     }
   }, []);
 
-  // Ambil data form (siswa & aturan) saat modal mulai dibuka
+  // Ambil data form (siswa, aturan pelanggaran & prestasi) saat modal mulai dibuka
   useEffect(() => {
     if (isModalOpen && students.length === 0) {
       const fetchFormData = async () => {
         try {
-          const [studentsRes, rulesRes] = await Promise.all([
+          const [studentsRes, rulesRes, achRes] = await Promise.all([
             api.get('/students'),
-            api.get('/violation-rules')
+            api.get('/violation-rules'),
+            api.get('/achievements').catch(() => ({ data: [] }))
           ]);
-          setStudents(studentsRes.data);
-          setRulesList(rulesRes.data);
+          setStudents(studentsRes.data || []);
+          setRulesList((rulesRes.data || []).filter((r) => Number(r.points) >= 0));
+          setAchievementsList(achRes.data || []);
         } catch (err) {
           console.error("Gagal mengambil data form", err);
         }
@@ -116,32 +138,53 @@ export default function ViolationsLogPage() {
 
   // Handler untuk membuka modal edit
   const handleEditClick = (v) => {
+    const isAch = v.record_type === 'achievement' || Boolean(v.achievement_id);
     setEditId(v._id);
+    setEntryType(isAch ? 'achievement' : 'violation');
     setFormData({
       student_id: v.student_id?._id || '',
-      rule_id: v.rule_id?._id || '',
+      rule_id: isAch ? '' : (v.rule_id?._id || ''),
+      achievement_id: isAch ? (v.achievement_id?._id || v.rule_id?._id || '') : '',
       date: new Date(v.date).toISOString().split('T')[0],
       description: v.description || ''
     });
     setStudentSearch(v.student_id ? `${v.student_id.name} (NIS: ${v.student_id.nis})` : '');
-    setRuleSearch(v.rule_id ? `${v.rule_id.violation_name} (+${v.rule_id.points} Poin)` : '');
+    if (isAch) {
+      const achName = v.achievement_id?.achievement_name || v.rule_id?.violation_name || '';
+      const achPts = Math.abs(v.achievement_id?.points_reduction || v.rule_id?.points || 0);
+      setRuleSearch(achName ? `${achName} (-${achPts} Poin)` : '');
+    } else {
+      setRuleSearch(v.rule_id ? `${v.rule_id.violation_name} (+${v.rule_id.points} Poin)` : '');
+    }
     setIsModalOpen(true);
   };
 
   const handleSubmitViolation = async (e) => {
     e.preventDefault();
-    if (!formData.student_id || !formData.rule_id) {
-      alert('Silakan pilih Siswa dan Jenis Pelanggaran dari daftar rekomendasi.');
+    const hasSelectedItem = entryType === 'achievement' ? Boolean(formData.achievement_id) : Boolean(formData.rule_id);
+    if (!formData.student_id || !hasSelectedItem) {
+      alert(entryType === 'achievement'
+        ? 'Silakan pilih Siswa dan Jenis Prestasi dari daftar.'
+        : 'Silakan pilih Siswa dan Jenis Pelanggaran dari daftar.');
       return;
     }
     setIsSubmitting(true);
     try {
+      const payload = {
+        student_id: formData.student_id,
+        date: formData.date,
+        description: formData.description,
+        ...(entryType === 'achievement'
+          ? { achievement_id: formData.achievement_id, rule_id: null }
+          : { rule_id: formData.rule_id, achievement_id: null })
+      };
+
       if (editId) {
-        await api.put(`/violations/${editId}`, formData);
-        showSuccess('Data pelanggaran berhasil diperbarui!');
+        await api.put(`/violations/${editId}`, payload);
+        showSuccess(entryType === 'achievement' ? 'Data prestasi berhasil diperbarui!' : 'Data pelanggaran berhasil diperbarui!');
       } else {
-        await api.post('/violations', formData);
-        showSuccess('Data pelanggaran berhasil dicatat!');
+        await api.post('/violations', payload);
+        showSuccess(entryType === 'achievement' ? 'Data prestasi berhasil dicatat!' : 'Data pelanggaran berhasil dicatat!');
       }
       
       setIsModalOpen(false);
@@ -181,11 +224,26 @@ export default function ViolationsLogPage() {
     return new Date(dateString).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
   };
 
-  // Filter data berdasarkan input search (cari nama atau nama pelanggaran)
-  const filteredViolations = violations.filter(v =>
-    v.student_id?.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    v.rule_id?.violation_name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const isAchievementRecord = (v) =>
+    v.record_type === 'achievement' || Boolean(v.achievement_id) || (v.rule_id?.points ?? 0) < 0;
+
+  const totalViolationRecords = violations.filter((v) => !isAchievementRecord(v)).length;
+  const totalAchievementRecords = violations.filter((v) => isAchievementRecord(v)).length;
+
+  // Filter data berdasarkan jenis catatan (Semua / Pelanggaran / Prestasi) dan pencarian
+  const filteredViolations = violations.filter((v) => {
+    const isAch = isAchievementRecord(v);
+    if (typeFilter === 'violation' && isAch) return false;
+    if (typeFilter === 'achievement' && !isAch) return false;
+
+    const query = searchTerm.toLowerCase();
+    return (
+      !query ||
+      v.student_id?.name?.toLowerCase().includes(query) ||
+      v.student_id?.nis?.toLowerCase().includes(query) ||
+      v.rule_id?.violation_name?.toLowerCase().includes(query)
+    );
+  });
 
   // Filter data dropdown pada modal
   const filteredStudentsList = students.filter(s =>
@@ -195,6 +253,10 @@ export default function ViolationsLogPage() {
 
   const filteredRulesList = rulesList.filter(r =>
     r.violation_name.toLowerCase().includes(ruleSearch.toLowerCase())
+  );
+
+  const filteredAchievementsList = achievementsList.filter(a =>
+    (a.achievement_name || '').toLowerCase().includes(ruleSearch.toLowerCase())
   );
 
   const canAddViolation = ['admin', 'guru_bk', 'bk'].includes(userRole);
@@ -221,60 +283,106 @@ export default function ViolationsLogPage() {
       )}
 
       {/* Header Section */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-            <ShieldAlert className="w-6 h-6 text-red-500" />
-            Log Pelanggaran
+          <h1 className="text-xl font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+            <ShieldAlert className="w-5 h-5 text-slate-500 dark:text-slate-400" />
+            Log Pelanggaran &amp; Prestasi
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400 mt-1">Daftar riwayat pelanggaran kedisiplinan siswa.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400 mt-0.5">Daftar riwayat pelanggaran dan pengurangan poin prestasi siswa.</p>
         </div>
         
         {/* Action Buttons */}
-        <div className="flex w-full sm:w-auto items-center gap-3">
-          <div className="relative flex-1 sm:w-64">
+        <div className="flex flex-wrap w-full lg:w-auto items-center gap-2.5">
+          <div className="relative flex-1 min-w-48 sm:w-56">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 dark:text-slate-500" />
             <input 
               type="text" 
-              placeholder="Cari nama atau pelanggaran..." 
+              placeholder="Cari nama atau catatan..." 
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:border-transparent placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
+              className="w-full pl-9 pr-4 py-2 text-sm bg-white dark:bg-slate-800 text-slate-800 dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700 rounded-md focus:outline-none focus:border-slate-400 placeholder-slate-400 dark:placeholder-slate-500 transition-colors"
             />
           </div>
           {canAddViolation && (
             <>
               <button
                 onClick={() => setIsExportModalOpen(true)}
-                className="shrink-0 bg-[#1b2a41] hover:bg-[#142033] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer"
+                className="shrink-0 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-600 px-3.5 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Download className="w-4 h-4" />
-                <span className="hidden sm:inline">Rekap Pelanggaran</span>
+                <Download className="w-4 h-4 text-slate-500 dark:text-slate-400" />
+                <span className="hidden sm:inline">Rekap</span>
+              </button>
+              <button
+                onClick={handleAddAchievementClick}
+                className="shrink-0 bg-[#0f5c4d] hover:bg-[#0b473b] text-white px-3.5 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer"
+              >
+                <Award className="w-4 h-4" />
+                <span>Catat Prestasi</span>
               </button>
               <button 
                 onClick={handleAddClick}
-                className="shrink-0 bg-[#0f5c4d] hover:bg-[#0b473b] text-white px-4 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer">
+                className="shrink-0 bg-[#1b2a41] hover:bg-[#142033] text-white px-3.5 py-2 rounded-md text-sm font-medium flex items-center gap-2 transition-colors cursor-pointer">
                 <Plus className="w-4 h-4" />
-                <span className="hidden sm:inline">Catat Pelanggaran</span>
+                <span>Catat Pelanggaran</span>
               </button>
             </>
           )}
         </div>
       </div>
 
+      {/* Filter Tab: Semua / Pelanggaran / Prestasi */}
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setTypeFilter('all')}
+          className={`px-3.5 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
+            typeFilter === 'all'
+              ? 'bg-[#1b2a41] text-white border-[#1b2a41]'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+          }`}
+        >
+          Semua ({violations.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTypeFilter('violation')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
+            typeFilter === 'violation'
+              ? 'bg-[#1b2a41] text-white border-[#1b2a41]'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+          }`}
+        >
+          <span className={`w-2 h-2 rounded-full ${typeFilter === 'violation' ? 'bg-red-400' : 'bg-red-600'}`} />
+          Pelanggaran ({totalViolationRecords})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTypeFilter('achievement')}
+          className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
+            typeFilter === 'achievement'
+              ? 'bg-[#0f5c4d] text-white border-[#0f5c4d]'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-[#E2E8F0] dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700'
+          }`}
+        >
+          <span className={`w-2 h-2 rounded-full ${typeFilter === 'achievement' ? 'bg-emerald-300' : 'bg-emerald-600'}`} />
+          Prestasi ({totalAchievementRecords})
+        </button>
+      </div>
+
       {/* Table Section */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl shadow-sm border border-slate-200 dark:border-slate-700 overflow-hidden">
+      <div className="bg-white dark:bg-slate-800 rounded-md border border-[#E2E8F0] dark:border-slate-700 overflow-hidden">
         <div className="overflow-x-auto">
           {filteredViolations.length > 0 ? (
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+              <thead className="bg-slate-50 dark:bg-slate-900/50 text-slate-600 dark:text-slate-300 border-b border-[#E2E8F0] dark:border-slate-700">
                 <tr>
-                  <th className="text-left font-semibold px-5 py-4">Tanggal</th>
-                  <th className="text-left font-semibold px-5 py-4">Siswa</th>
-                  <th className="text-left font-semibold px-5 py-4">Pelanggaran</th>
-                  <th className="text-center font-semibold px-5 py-4">Poin</th>
-                  <th className="text-left font-semibold px-5 py-4">Pelapor</th>
-                  {canAddViolation && <th className="text-center font-semibold px-5 py-4 w-28">Aksi</th>}
+                  <th className="text-left font-semibold px-5 py-3.5">Tanggal</th>
+                  <th className="text-left font-semibold px-5 py-3.5">Siswa</th>
+                  <th className="text-left font-semibold px-5 py-3.5">Pelanggaran / Prestasi</th>
+                  <th className="text-center font-semibold px-5 py-3.5">Poin</th>
+                  <th className="text-left font-semibold px-5 py-3.5">Pelapor</th>
+                  {canAddViolation && <th className="text-center font-semibold px-5 py-3.5 w-28">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60">
@@ -346,9 +454,13 @@ export default function ViolationsLogPage() {
       {isModalOpen && (
         <div className="fixed inset-0 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center px-4 py-6">
           <div className="bg-white dark:bg-slate-800 rounded-xl shadow-lg border border-transparent dark:border-slate-700 w-full max-w-lg flex flex-col max-h-full animate-in fade-in zoom-in-95 duration-200 relative">
-            <div className="flex justify-between items-center px-6 py-4 border-b border-slate-100 dark:border-slate-700 shrink-0">
-              <h3 className="font-bold text-slate-800 dark:text-slate-100">{editId ? 'Edit Pelanggaran' : 'Catat Pelanggaran Baru'}</h3>
-              <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md transition-colors">
+            <div className="flex justify-between items-center px-6 py-4 border-b border-[#E2E8F0] dark:border-slate-700 shrink-0">
+              <h3 className="font-bold text-slate-800 dark:text-slate-100">
+                {editId
+                  ? (entryType === 'achievement' ? 'Edit Catatan Prestasi' : 'Edit Catatan Pelanggaran')
+                  : (entryType === 'achievement' ? 'Catat Prestasi Siswa' : 'Catat Pelanggaran Baru')}
+              </h3>
+              <button onClick={() => setIsModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-md transition-colors cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -383,18 +495,36 @@ export default function ViolationsLogPage() {
                 )}
               </div>
               
-              {/* Live Search Pilihan Aturan */}
+              {/* Indikator Jenis Catatan (sesuai tombol yang diklik) */}
+              <div>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1.5">Jenis Catatan</label>
+                {entryType === 'achievement' ? (
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#0f5c4d] text-white">
+                    <Award className="w-3.5 h-3.5" />
+                    Prestasi (- Poin)
+                  </div>
+                ) : (
+                  <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-md text-xs font-semibold bg-[#1b2a41] text-white">
+                    <ShieldAlert className="w-3.5 h-3.5" />
+                    Pelanggaran (+ Poin)
+                  </div>
+                )}
+              </div>
+
+              {/* Live Search Pilihan Aturan / Prestasi */}
               <div className="relative">
-                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">Jenis Pelanggaran</label>
+                <label className="block text-sm font-medium text-slate-700 dark:text-slate-300 mb-1">
+                  {entryType === 'achievement' ? 'Jenis Prestasi' : 'Jenis Pelanggaran'}
+                </label>
                 <input
                   type="text"
-                  required={!formData.rule_id}
-                  placeholder="Ketik jenis pelanggaran..."
+                  required={entryType === 'achievement' ? !formData.achievement_id : !formData.rule_id}
+                  placeholder={entryType === 'achievement' ? 'Ketik nama prestasi...' : 'Ketik jenis pelanggaran...'}
                   value={ruleSearch}
                   onChange={(e) => {
                     setRuleSearch(e.target.value);
                     setIsRuleDropdownOpen(true);
-                    setFormData({ ...formData, rule_id: '' });
+                    setFormData({ ...formData, rule_id: '', achievement_id: '' });
                   }}
                   onFocus={() => setIsRuleDropdownOpen(true)}
                   onBlur={() => setTimeout(() => setIsRuleDropdownOpen(false), 200)}
@@ -402,17 +532,27 @@ export default function ViolationsLogPage() {
                 />
                 {isRuleDropdownOpen && (
                   <ul className="absolute z-10 w-full mt-1 max-h-48 overflow-y-auto bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg shadow-lg">
-                    {filteredRulesList.length > 0 ? filteredRulesList.map(r => (
-                      <li key={r._id} className="px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-slate-600 cursor-pointer text-slate-800 dark:text-slate-100 text-sm border-b border-slate-50 dark:border-slate-600 last:border-0 flex justify-between items-center"
-                          onMouseDown={() => { setFormData({ ...formData, rule_id: r._id }); setRuleSearch(`${r.violation_name} (${r.points > 0 ? `+${r.points}` : r.points} Poin)`); setIsRuleDropdownOpen(false); }}>
-                        <span className="line-clamp-2 pr-2">{r.violation_name}</span>
-                        <span className={`font-semibold text-xs shrink-0 border border-[#E2E8F0] dark:border-slate-600 px-2 py-0.5 rounded-md ${
-                          r.points < 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
-                        }`}>
-                          {r.points > 0 ? `+${r.points}` : r.points}
-                        </span>
-                      </li>
-                    )) : <li className="px-3 py-2 text-slate-500 dark:text-slate-400 text-sm">Aturan tidak ditemukan</li>}
+                    {entryType === 'achievement' ? (
+                      filteredAchievementsList.length > 0 ? filteredAchievementsList.map(a => (
+                        <li key={a._id} className="px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-slate-600 cursor-pointer text-slate-800 dark:text-slate-100 text-sm border-b border-slate-50 dark:border-slate-600 last:border-0 flex justify-between items-center"
+                            onMouseDown={() => { setFormData({ ...formData, achievement_id: a._id, rule_id: '' }); setRuleSearch(`${a.achievement_name} (-${a.points_reduction} Poin)`); setIsRuleDropdownOpen(false); }}>
+                          <span className="line-clamp-2 pr-2">{a.achievement_name}</span>
+                          <span className="font-semibold text-xs shrink-0 border border-[#E2E8F0] dark:border-slate-600 px-2 py-0.5 rounded-md text-emerald-700 dark:text-emerald-400">
+                            -{a.points_reduction}
+                          </span>
+                        </li>
+                      )) : <li className="px-3 py-2 text-slate-500 dark:text-slate-400 text-sm">Prestasi tidak ditemukan</li>
+                    ) : (
+                      filteredRulesList.length > 0 ? filteredRulesList.map(r => (
+                        <li key={r._id} className="px-3 py-2.5 hover:bg-emerald-50 dark:hover:bg-slate-600 cursor-pointer text-slate-800 dark:text-slate-100 text-sm border-b border-slate-50 dark:border-slate-600 last:border-0 flex justify-between items-center"
+                            onMouseDown={() => { setFormData({ ...formData, rule_id: r._id, achievement_id: '' }); setRuleSearch(`${r.violation_name} (+${r.points} Poin)`); setIsRuleDropdownOpen(false); }}>
+                          <span className="line-clamp-2 pr-2">{r.violation_name}</span>
+                          <span className="font-semibold text-xs shrink-0 border border-[#E2E8F0] dark:border-slate-600 px-2 py-0.5 rounded-md text-red-600 dark:text-red-400">
+                            +{r.points}
+                          </span>
+                        </li>
+                      )) : <li className="px-3 py-2 text-slate-500 dark:text-slate-400 text-sm">Aturan tidak ditemukan</li>
+                    )}
                   </ul>
                 )}
               </div>
@@ -440,9 +580,19 @@ export default function ViolationsLogPage() {
               </div>
               {/* Aksi Form */}
               <div className="flex justify-end pt-4">
-                <button type="submit" disabled={isSubmitting} className="px-5 py-2.5 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 font-medium text-sm disabled:opacity-50 transition-colors flex items-center cursor-pointer">
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className={`px-5 py-2.5 text-white rounded-md font-medium text-sm disabled:opacity-50 transition-colors flex items-center cursor-pointer ${
+                    entryType === 'achievement'
+                      ? 'bg-[#0f5c4d] hover:bg-[#0b473b]'
+                      : 'bg-[#1b2a41] hover:bg-[#142033]'
+                  }`}
+                >
                   {isSubmitting ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-                  {editId ? 'Simpan Perubahan' : 'Simpan Pelanggaran'}
+                  {editId
+                    ? 'Simpan Perubahan'
+                    : (entryType === 'achievement' ? 'Simpan Prestasi' : 'Simpan Pelanggaran')}
                 </button>
               </div>
             </form>

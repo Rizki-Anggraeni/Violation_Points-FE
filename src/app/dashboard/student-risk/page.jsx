@@ -13,7 +13,9 @@ import {
   X, 
   Info, 
   AlertCircle, 
-  MessageSquare
+  MessageSquare,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { getStudentRiskData } from '../../../lib/knn';
 
@@ -38,6 +40,8 @@ export default function StudentRiskPage() {
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [kValue, setKValue] = useState(5);
   const [showGuideBanner, setShowGuideBanner] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [itemsPerPage, setItemsPerPage] = useState(15);
 
   useEffect(() => {
     let ignore = false;
@@ -87,6 +91,13 @@ export default function StudentRiskPage() {
 
     return matchesSearch && matchesStatus && matchesClass;
   });
+
+  // Paginasi data hasil filter
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / itemsPerPage));
+  const safeCurrentPage = Math.min(currentPage, totalPages);
+  const indexOfFirstItem = (safeCurrentPage - 1) * itemsPerPage;
+  const indexOfLastItem = indexOfFirstItem + itemsPerPage;
+  const paginatedData = filteredData.slice(indexOfFirstItem, indexOfLastItem);
 
   const openDetailModal = (item) => {
     setSelectedStudentDetail(item);
@@ -271,9 +282,12 @@ export default function StudentRiskPage() {
           <input
             type="text"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="Ketik nama siswa atau nomor NIS..."
-            className="w-full pl-10 pr-4 py-2 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 bg-slate-50 dark:bg-slate-700/80 border border-slate-200 dark:border-slate-600 rounded-lg focus:bg-white dark:focus:bg-slate-900 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100 dark:focus:ring-indigo-900/40 outline-none transition-all"
+            className="w-full pl-10 pr-4 py-2 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 dark:placeholder-slate-400 bg-slate-50 dark:bg-slate-700/80 border border-[#E2E8F0] dark:border-slate-600 rounded-md focus:bg-white dark:focus:bg-slate-900 focus:border-slate-400 outline-none transition-colors"
           />
         </div>
 
@@ -284,8 +298,11 @@ export default function StudentRiskPage() {
             <Filter className="w-4 h-4 text-slate-400 shrink-0" />
             <select
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="w-full sm:w-auto px-3 py-2 text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 outline-none cursor-pointer"
+              onChange={(e) => {
+                setStatusFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full sm:w-auto px-3 py-2 text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-700 border border-[#E2E8F0] dark:border-slate-600 rounded-md focus:bg-white dark:focus:bg-slate-800 focus:border-slate-400 outline-none cursor-pointer"
             >
               <option value="Semua">Semua Kategori</option>
               <option value="Rawan">Hanya Siswa Rawan</option>
@@ -298,8 +315,11 @@ export default function StudentRiskPage() {
           <div className="w-full sm:w-auto">
             <select
               value={classFilter}
-              onChange={(e) => setClassFilter(e.target.value)}
-              className="w-full sm:w-auto px-3 py-2 text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg focus:bg-white dark:focus:bg-slate-800 focus:border-indigo-500 outline-none cursor-pointer"
+              onChange={(e) => {
+                setClassFilter(e.target.value);
+                setCurrentPage(1);
+              }}
+              className="w-full sm:w-auto px-3 py-2 text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-slate-700 border border-[#E2E8F0] dark:border-slate-600 rounded-md focus:bg-white dark:focus:bg-slate-800 focus:border-slate-400 outline-none cursor-pointer"
             >
               <option value="Semua">Semua Kelas</option>
               {classesList.map((cls) => (
@@ -350,7 +370,7 @@ export default function StudentRiskPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-700/60 text-sm">
-                {filteredData.map((item, idx) => {
+                {paginatedData.map((item, idx) => {
                   const badge = getStatusBadge(item.classification?.label);
                   const isRawan = item.classification?.label === 'Rawan';
                   return (
@@ -434,11 +454,11 @@ export default function StudentRiskPage() {
                         <div className="flex items-center justify-center gap-2">
                           <button
                             onClick={() => openDetailModal(item)}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300 bg-indigo-50 dark:bg-indigo-950/50 hover:bg-indigo-100 dark:hover:bg-indigo-900/60 rounded-lg transition-colors border border-indigo-200 dark:border-indigo-800 cursor-pointer"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 rounded-md transition-colors border border-[#E2E8F0] dark:border-slate-600 cursor-pointer"
                             title="Buka penjelasan kasus siswa ini"
                           >
-                            <Info className="w-3.5 h-3.5" />
-                            Penjelasan Kasus
+                            <Info className="w-3.5 h-3.5 text-slate-400" />
+                            Detail
                           </button>
 
                           {item.student.parrent_phone ? (
@@ -446,7 +466,7 @@ export default function StudentRiskPage() {
                               href={`https://wa.me/${item.student.parrent_phone.replace(/[^0-9]/g, '')}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-lg transition-colors border border-emerald-200 dark:border-emerald-800"
+                              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#0f5c4d] hover:bg-[#0b473b] rounded-md transition-colors"
                               title="Kirim pesan WhatsApp ke Orang Tua"
                             >
                               <Phone className="w-3.5 h-3.5" />
@@ -462,6 +482,55 @@ export default function StudentRiskPage() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {/* Footer Paginasi */}
+        {!isLoading && filteredData.length > 0 && (
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-6 py-3.5 bg-white dark:bg-slate-800 border-t border-[#E2E8F0] dark:border-slate-700">
+            <div className="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span>
+                Menampilkan <span className="font-semibold text-slate-800 dark:text-slate-200">{indexOfFirstItem + 1}</span>–
+                <span className="font-semibold text-slate-800 dark:text-slate-200">{Math.min(indexOfLastItem, filteredData.length)}</span> dari{' '}
+                <span className="font-semibold text-slate-800 dark:text-slate-200">{filteredData.length}</span> siswa
+              </span>
+              <select
+                value={itemsPerPage}
+                onChange={(e) => {
+                  setItemsPerPage(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="px-2 py-1 text-xs bg-slate-50 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-[#E2E8F0] dark:border-slate-600 rounded-md outline-none cursor-pointer"
+              >
+                <option value={10}>10 / hal</option>
+                <option value={15}>15 / hal</option>
+                <option value={25}>25 / hal</option>
+                <option value={50}>50 / hal</option>
+              </select>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                disabled={safeCurrentPage === 1}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-[#E2E8F0] dark:border-slate-700 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                Sebelumnya
+              </button>
+              <span className="text-xs font-medium text-slate-700 dark:text-slate-300 px-2">
+                Hal {safeCurrentPage} / {totalPages}
+              </span>
+              <button
+                type="button"
+                onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                disabled={safeCurrentPage === totalPages}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium border border-[#E2E8F0] dark:border-slate-700 rounded-md text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                Berikutnya
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         )}
       </div>

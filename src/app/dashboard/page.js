@@ -11,6 +11,7 @@ import {
   Plus, 
   MoreVertical, 
   BookOpen,
+  Award,
   ArrowRight,
   CheckCircle,
   Phone,
@@ -129,17 +130,18 @@ export default function DashboardPage() {
     return null;
   }
 
-  // Kalkulasi Data Admin/Guru BK
+  // Kalkulasi Data Admin/Guru BK (hanya hitung pelanggaran murni, bukan prestasi)
   const totalSiswa = students.length;
   const now = new Date();
-  const currentMonthViolations = violations.filter(v => new Date(v.date).getMonth() === now.getMonth() && new Date(v.date).getFullYear() === now.getFullYear());
+  const pureViolations = violations.filter(v => v.record_type !== 'achievement' && (v.rule_id?.points ?? 0) >= 0);
+  const currentMonthViolations = pureViolations.filter(v => new Date(v.date).getMonth() === now.getMonth() && new Date(v.date).getFullYear() === now.getFullYear());
   
   const pelanggaranBulanIni = currentMonthViolations.length;
   const kasusBerat = currentMonthViolations.filter(v => v.rule_id?.category === 'Berat').length;
   const siswaPeringatan = students.filter(s => s.total_points >= 50).length;
 
   const monthlyPoints = Array(12).fill(0);
-  violations.forEach(v => {
+  pureViolations.forEach(v => {
       const d = new Date(v.date);
       if (d.getFullYear() === now.getFullYear()) {
           monthlyPoints[d.getMonth()] += (v.rule_id?.points || 0);
@@ -149,8 +151,8 @@ export default function DashboardPage() {
   const calculatedBarData = monthNames.map((name, i) => ({ name, poin: monthlyPoints[i] }));
 
   const categoryCount = { Ringan: 0, Sedang: 0, Berat: 0 };
-  violations.forEach(v => {
-      if (v.rule_id?.category) {
+  pureViolations.forEach(v => {
+      if (v.rule_id?.category && categoryCount[v.rule_id.category] !== undefined) {
           categoryCount[v.rule_id.category]++;
       }
   });
@@ -427,44 +429,57 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Tabel Pelanggaran Terakhir */}
-      <div className="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden transition-colors">
-        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <h3 className="text-lg font-semibold text-slate-800 dark:text-slate-100">Pelanggaran Terakhir</h3>
-          <div className="flex items-center gap-4">
+      {/* Tabel Catatan Terakhir */}
+      <div className="bg-white dark:bg-slate-800 rounded-md border border-[#E2E8F0] dark:border-slate-700 overflow-hidden transition-colors">
+        <div className="px-6 py-4 border-b border-[#E2E8F0] dark:border-slate-700 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">Catatan Pelanggaran &amp; Prestasi Terakhir</h3>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href="/dashboard/violations?action=add-achievement"
+              className="inline-flex items-center justify-center px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-[#0f5c4d] rounded-md hover:bg-[#0b473b] transition-colors"
+            >
+              <Award className="w-4 h-4 mr-1.5" />
+              Catat Prestasi
+            </Link>
             <Link 
               href="/dashboard/violations?action=add"
-              className="inline-flex items-center justify-center px-3 py-1.5 text-sm font-medium text-white bg-emerald-600 rounded-lg hover:bg-emerald-700 transition-colors shadow-sm"
+              className="inline-flex items-center justify-center px-3.5 py-1.5 text-xs sm:text-sm font-medium text-white bg-[#1b2a41] rounded-md hover:bg-[#142033] transition-colors"
             >
-              <Plus className="w-5 h-5 mr-1.5" />
-              Tambah Catatan Pelanggaran
+              <Plus className="w-4 h-4 mr-1.5" />
+              Catat Pelanggaran
             </Link>
-            <Link href="/dashboard/violations" className="text-sm font-medium text-blue-600 dark:text-blue-400 hover:underline">Lihat Semua</Link>
+            <Link href="/dashboard/violations" className="text-xs sm:text-sm font-medium text-slate-600 dark:text-slate-300 hover:underline pl-1">Lihat Semua</Link>
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse">
             <thead>
-              <tr className="bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 text-sm border-y border-slate-200 dark:border-slate-700">
-                <th className="px-6 py-3 font-medium">Nama Siswa</th>
-                <th className="px-6 py-3 font-medium">Judul Pelanggaran</th>
-                <th className="px-6 py-3 font-medium">Poin</th>
-                <th className="px-6 py-3 font-medium">Tanggal</th>
+              <tr className="bg-slate-50 dark:bg-slate-700/50 text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider border-b border-[#E2E8F0] dark:border-slate-700">
+                <th className="px-6 py-3 font-semibold">Nama Siswa</th>
+                <th className="px-6 py-3 font-semibold">Pelanggaran / Prestasi</th>
+                <th className="px-6 py-3 font-semibold">Poin</th>
+                <th className="px-6 py-3 font-semibold">Tanggal</th>
               </tr>
             </thead>
             <tbody className="text-sm text-slate-700 dark:text-slate-300 divide-y divide-slate-100 dark:divide-slate-700/60">
-              {calculatedRecent.map((item) => (
-                <tr key={item._id} className="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">
-                  <td className="px-6 py-4 font-medium text-slate-800 dark:text-slate-100">{item.student_id?.name || 'Siswa Dihapus'}</td>
-                  <td className="px-6 py-4">{item.rule_id?.violation_name || 'Aturan Dihapus'}</td>
-                  <td className="px-6 py-4">
-                    <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border border-[#E2E8F0] dark:border-slate-700 text-red-600 dark:text-red-400">
-                      +{item.rule_id?.points || 0}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-slate-500 dark:text-slate-400">{formatDate(item.date)}</td>
-                </tr>
-              ))}
+              {calculatedRecent.map((item) => {
+                const pts = item.rule_id?.points || 0;
+                const isAch = item.record_type === 'achievement' || pts < 0;
+                return (
+                  <tr key={item._id} className="hover:bg-slate-50 dark:hover:bg-slate-700/40 transition-colors">
+                    <td className="px-6 py-3.5 font-medium text-slate-800 dark:text-slate-100">{item.student_id?.name || 'Siswa Dihapus'}</td>
+                    <td className="px-6 py-3.5">{item.rule_id?.violation_name || 'Aturan Dihapus'}</td>
+                    <td className="px-6 py-3.5">
+                      <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border border-[#E2E8F0] dark:border-slate-700 ${
+                        isAch ? 'text-emerald-700 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'
+                      }`}>
+                        {pts > 0 ? `+${pts}` : pts}
+                      </span>
+                    </td>
+                    <td className="px-6 py-3.5 text-slate-500 dark:text-slate-400">{formatDate(item.date)}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
